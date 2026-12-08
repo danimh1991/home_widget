@@ -68,7 +68,7 @@ dependencies {
     implementation(libs.customtabs)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
-    implementation(platform(libs.compose.bom))
+    implementation(enforcedPlatform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.tooling.preview)
     implementation(libs.compose.material3)
