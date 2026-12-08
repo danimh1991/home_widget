@@ -4,6 +4,7 @@
 
 - Corrige el inicio de sesión OAuth con Home Assistant usando el Worker HTTPS como identificador de cliente IndieAuth.
 - Publica en el portal del Worker el retorno autorizado `danieta-widgets://auth/callback` para abrir de nuevo la aplicación.
+- Acepta el identificador de instancia de 32 caracteres que entrega Home Assistant durante el registro.
 
 ## 1.0.0 - En desarrollo
 

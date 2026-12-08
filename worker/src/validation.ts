@@ -23,7 +23,7 @@ export const collectionInput = z.object({
 
 export const homeInput = z.object({
   name: z.string().trim().min(1).max(80),
-  haInstanceId: z.string().uuid(),
+  haInstanceId: z.string().regex(/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i),
 }).strict();
 
 export const deviceInput = z.object({

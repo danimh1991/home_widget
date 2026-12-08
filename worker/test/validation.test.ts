@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectionInput, deviceInput } from '../src/validation';
+import { collectionInput, deviceInput, homeInput } from '../src/validation';
 
 describe('collection validation', () => {
   it('accepts a mixed dynamic collection', () => {
@@ -21,6 +21,15 @@ describe('collection validation', () => {
 describe('device validation', () => {
   it('requires a stable UUID installation id', () => {
     expect(() => deviceInput.parse({ installationId: 'phone', platform: 'android', appVersion: '1', protocolVersion: '1', name: 'Móvil' })).toThrow();
+  });
+});
+
+describe('Home Assistant registration validation', () => {
+  it('accepts the 32-character instance id returned by Home Assistant', () => {
+    expect(homeInput.parse({
+      name: 'Casa',
+      haInstanceId: '0b6d3e16659d4a98aef122aed4dbf5f1',
+    }).haInstanceId).toBe('0b6d3e16659d4a98aef122aed4dbf5f1');
   });
 });
 
