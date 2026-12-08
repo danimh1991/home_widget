@@ -28,15 +28,14 @@ def resolve_entities(
     rule_list = list(rules)
     includes = [rule for rule in rule_list if rule.operator == "include"]
     excludes = [rule for rule in rule_list if rule.operator == "exclude"]
-    selected = set(explicit_entities)
+    selected = list(dict.fromkeys(entity_id for entity_id in explicit_entities if entity_id in entities))
     if includes:
-        selected.update(
-            entity.entity_id for entity in entities.values()
-            if any(_matches(entity, rule) for rule in includes)
-        )
-    selected.difference_update(
+        for entity in entities.values():
+            if entity.entity_id not in selected and any(_matches(entity, rule) for rule in includes):
+                selected.append(entity.entity_id)
+    excluded = {
         entity.entity_id for entity in entities.values()
         if any(_matches(entity, rule) for rule in excludes)
-    )
-    return [entities[entity_id] for entity_id in selected if entity_id in entities]
+    }
+    return [entities[entity_id] for entity_id in selected if entity_id not in excluded]
 

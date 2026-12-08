@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from .api import WorkerError
 from .const import DOMAIN, EVENT_COLLECTIONS_CHANGED
 from .inventory import async_inventory
+from .materializer import materialize_collection
 from .resolver import resolve_entities
 from .models import collection_rules
 
@@ -68,7 +69,8 @@ async def ws_save_collection(hass, connection, msg):
     connection.require_admin()
     try:
         runtime = _runtime(hass, msg)
-        saved = await runtime.client.save_collection(runtime.home_id, msg["collection"])
+        collection = materialize_collection(hass, msg["collection"])
+        saved = await runtime.client.save_collection(runtime.home_id, collection)
         await runtime.async_refresh()
         await runtime.client.event(runtime.home_id, str(uuid4()), saved["revision"], "collections_changed")
         hass.bus.async_fire(EVENT_COLLECTIONS_CHANGED, {"home_id": runtime.home_id, "collection_id": saved["id"], "revision": saved["revision"]})

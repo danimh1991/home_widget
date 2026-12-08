@@ -9,7 +9,7 @@ export interface CollectionRow {
 export async function collectionDocument(env: Env, row: CollectionRow) {
   const [rules, items] = await Promise.all([
     env.DB.prepare('SELECT kind, operator, value FROM collection_rules WHERE collection_id = ? ORDER BY position').bind(row.id).all(),
-    env.DB.prepare('SELECT entity_id, position, overrides_json FROM collection_items WHERE collection_id = ? ORDER BY position').bind(row.id).all(),
+    env.DB.prepare('SELECT entity_id, position, source, overrides_json FROM collection_items WHERE collection_id = ? ORDER BY position').bind(row.id).all(),
   ]);
   return {
     id: row.id,
@@ -25,6 +25,7 @@ export async function collectionDocument(env: Env, row: CollectionRow) {
     items: items.results.map((item) => ({
       entityId: item.entity_id,
       position: item.position,
+      source: item.source,
       overrides: JSON.parse(String(item.overrides_json)),
     })),
   };
@@ -34,7 +35,7 @@ export async function replaceCollectionChildren(
   env: Env,
   collectionId: string,
   rules: Array<{ kind: string; operator: string; value: string }>,
-  items: Array<{ entityId: string; position: number; overrides: Record<string, unknown> }>,
+  items: Array<{ entityId: string; position: number; source: 'explicit' | 'rule'; overrides: Record<string, unknown> }>,
 ) {
   const statements = [
     env.DB.prepare('DELETE FROM collection_rules WHERE collection_id = ?').bind(collectionId),
@@ -43,8 +44,8 @@ export async function replaceCollectionChildren(
       'INSERT INTO collection_rules(id,collection_id,kind,operator,value,position) VALUES(?,?,?,?,?,?)',
     ).bind(crypto.randomUUID(), collectionId, rule.kind, rule.operator, rule.value, position)),
     ...items.map((item) => env.DB.prepare(
-      'INSERT INTO collection_items(id,collection_id,entity_id,position,overrides_json) VALUES(?,?,?,?,?)',
-    ).bind(crypto.randomUUID(), collectionId, item.entityId, item.position, JSON.stringify(item.overrides))),
+      'INSERT INTO collection_items(id,collection_id,entity_id,position,source,overrides_json) VALUES(?,?,?,?,?,?)',
+    ).bind(crypto.randomUUID(), collectionId, item.entityId, item.position, item.source, JSON.stringify(item.overrides))),
   ];
   await env.DB.batch(statements);
 }

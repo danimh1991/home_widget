@@ -16,18 +16,15 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val pending = goAsync(); val app = context.applicationContext as DanietaApplication
         app.services.scope.launch {
             runCatching {
-                val domain = entityId.substringBefore('.')
                 val state = intent.getStringExtra(EXTRA_STATE) ?: "unknown"
-                val service = when (domain) {
-                    "button", "input_button" -> "press"
-                    "script", "scene" -> "turn_on"
-                    "automation" -> "trigger"
-                    "cover" -> if (state == "open" || state == "opening") "close_cover" else "open_cover"
-                    "light", "switch", "fan" -> "toggle"
-                    "climate" -> if (state == "off") "turn_on" else "turn_off"
-                    else -> error("La entidad es informativa")
-                }
-                app.services.haApi.callService(requireNotNull(app.services.preferences.haUrl()), app.services.auth.homeAssistantAccessToken(), domain, service, entityId)
+                val action = ActionResolver.resolve(entityId, state)
+                app.services.haApi.callService(
+                    requireNotNull(app.services.preferences.haUrl()),
+                    app.services.auth.homeAssistantAccessToken(),
+                    action.domain,
+                    action.service,
+                    entityId,
+                )
                 SyncWorker.now(context, "action_confirmation")
             }.also { pending.finish() }
         }

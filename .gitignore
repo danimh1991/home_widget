@@ -12,6 +12,7 @@ config.rar
 *.apk
 *.aab
 *.zip
+/dist/
 .pytest_cache/
 __pycache__/
 *.py[cod]

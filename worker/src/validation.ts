@@ -9,6 +9,7 @@ export const collectionRule = z.object({
 export const collectionItem = z.object({
   entityId: z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/),
   position: z.number().int().nonnegative(),
+  source: z.enum(['explicit', 'rule']).default('explicit'),
   overrides: z.record(z.string(), z.unknown()).default({}),
 }).strict();
 

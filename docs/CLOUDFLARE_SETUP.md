@@ -21,3 +21,9 @@ npx wrangler deploy
 
 `JWT_SECRET`, `PAIRING_HMAC_SECRET` y el token bootstrap deben ser aleatorios (32 bytes o más). `FCM_TOKEN_KEY` es exactamente 32 bytes codificados en Base64. Cambie `ALLOWED_ORIGINS`, `FCM_PROJECT_ID` y, si procede, añada una ruta de dominio propio. Antes de producción cree recursos de preview separados. Para rollback use `wrangler deployments list` y `wrangler rollback <deployment-id>`; las migraciones D1 se recuperan desde un backup, nunca con una migración destructiva improvisada.
 
+En este checkout los secretos generados se conservan únicamente en `worker/.dev.vars` (ignorado por Git). Para copiar el token que solicita el Config Flow:
+
+```powershell
+(Select-String '^INTEGRATION_BOOTSTRAP_SECRET=' worker/.dev.vars).Line.Split('=',2)[1]
+```
+

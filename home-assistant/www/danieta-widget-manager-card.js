@@ -57,12 +57,12 @@ class DanietaWidgetManagerCard extends HTMLElement {
     form.elements.id.value = collection?.id || ''; form.elements.revision.value = collection?.revision || '';
     form.elements.name.value = collection?.name || ''; form.elements.visibility.value = collection?.visibility || 'shared';
     const domainRule = collection?.rules?.find(r=>r.kind==='domain'&&r.operator==='include'); form.elements.domain.value = domainRule?.value || '';
-    const selected = new Set(collection?.items?.map(i=>i.entityId) || []); form.querySelectorAll('[name=entity]').forEach(x=>x.checked=selected.has(x.value)); dialog.showModal();
+    const selected = new Set(collection?.items?.filter(i=>i.source!=='rule').map(i=>i.entityId) || []); form.querySelectorAll('[name=entity]').forEach(x=>x.checked=selected.has(x.value)); dialog.showModal();
   }
 
   async save(event) {
     event.preventDefault(); const form = this.querySelector('form'); if (!form.reportValidity()) return;
-    const id=form.elements.id.value; const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,rules:form.elements.domain.value?[{kind:'domain',operator:'include',value:form.elements.domain.value}]:[],items:[...form.querySelectorAll('[name=entity]:checked')].map((x,i)=>({entityId:x.value,position:i,overrides:{}})),appearance:{}};
+    const id=form.elements.id.value; const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,rules:form.elements.domain.value?[{kind:'domain',operator:'include',value:form.elements.domain.value}]:[],items:[...form.querySelectorAll('[name=entity]:checked')].map((x,i)=>({entityId:x.value,position:i,source:'explicit',overrides:{}})),appearance:{}};
     if(id){collection.id=id;collection.revision=Number(form.elements.revision.value)}
     await this._hass.callWS({type:'danieta_widget_manager/collections/save',collection}); this.querySelector('dialog').close(); this._loaded=false; await this.load();
   }

@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable data class CollectionRule(val kind: String, val operator: String, val value: String)
-@Serializable data class CollectionItem(val entityId: String, val position: Int, val overrides: Map<String, JsonElement> = emptyMap())
+@Serializable data class CollectionItem(val entityId: String, val position: Int, val source: String = "explicit", val overrides: Map<String, JsonElement> = emptyMap())
 @Serializable data class CollectionDocument(
     val id: String, val homeId: String, val name: String, val visibility: String,
     val revision: Long, val rules: List<CollectionRule> = emptyList(),

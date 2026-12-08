@@ -14,6 +14,8 @@ plano de configuración y Home Assistant como fuente de verdad de estados y acci
 La aplicación continúa controlando Home Assistant directamente cuando el Worker no
 está disponible. El Worker no almacena tokens de Home Assistant.
 
+Worker desplegado: <https://danieta-home-widgets.dani-mh1991.workers.dev>
+
 ## Inicio rápido de desarrollo
 
 ```bash
