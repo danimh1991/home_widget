@@ -23,8 +23,9 @@ jobs:
         shell: bash
         run: |
           short_sha="${GITHUB_SHA:0:7}"
+          version_name="$(jq -r '.elements[0].versionName' android/app/build/outputs/apk/debug/output-metadata.json)"
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/DanietaHomeWidgets-1.0.0-${short_sha}-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/DanietaHomeWidgets-${version_name}-${short_sha}-debug.apk"
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
