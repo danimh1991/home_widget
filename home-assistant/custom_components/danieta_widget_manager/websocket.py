@@ -63,10 +63,10 @@ async def ws_resolve(hass, connection, msg):
         _error(connection, msg, err)
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/collections/save", vol.Optional("entry_id"): str, vol.Required("collection"): dict})
 @websocket_api.async_response
 async def ws_save_collection(hass, connection, msg):
-    connection.require_admin()
     try:
         runtime = _runtime(hass, msg)
         collection = materialize_collection(hass, msg["collection"])
@@ -79,10 +79,10 @@ async def ws_save_collection(hass, connection, msg):
         _error(connection, msg, err)
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/collections/delete", vol.Optional("entry_id"): str, vol.Required("collection_id"): str})
 @websocket_api.async_response
 async def ws_delete_collection(hass, connection, msg):
-    connection.require_admin()
     try:
         runtime = _runtime(hass, msg)
         await runtime.client.delete_collection(runtime.home_id, msg["collection_id"])
@@ -117,7 +117,7 @@ async def ws_diagnostics(hass, connection, msg):
             "collections": len(runtime.cached_collections),
             "entities": len(async_inventory(hass)),
             "revision": runtime.revision,
-            "version": "1.0.0",
+            "version": "1.0.1",
         })
     except ValueError as err:
         _error(connection, msg, err)
