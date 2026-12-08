@@ -1,0 +1,8 @@
+title: Gestor de Widgets
+views:
+  - title: Colecciones
+    path: colecciones
+    icon: mdi:widgets
+    cards:
+      - type: custom:danieta-widget-manager-card
+

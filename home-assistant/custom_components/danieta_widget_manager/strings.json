@@ -1,0 +1,9 @@
+{
+  "title": "Danieta Widget Manager",
+  "config": {
+    "step": {"user": {"title": "Conectar Danieta Widget Manager", "data": {"worker_url": "URL HTTPS del Worker", "bootstrap_token": "Token de instalación", "home_name": "Nombre de la vivienda"}}},
+    "error": {"cannot_connect": "No se pudo registrar la integración en el Worker"},
+    "abort": {"already_configured": "Esta vivienda ya está configurada"}
+  }
+}
+

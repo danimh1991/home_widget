@@ -1,0 +1,33 @@
+name: Android APK
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21', cache: gradle}
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests and APK
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - name: Name and checksum
+        shell: bash
+        run: |
+          short_sha="${GITHUB_SHA:0:7}"
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/DanietaHomeWidgets-1.0.0-${short_sha}-debug.apk"
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DanietaHomeWidgets-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+

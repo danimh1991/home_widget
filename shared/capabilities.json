@@ -1,0 +1,18 @@
+{
+  "light": ["toggle", "turn_on", "turn_off", "brightness", "color_temp", "color"],
+  "switch": ["toggle", "turn_on", "turn_off"],
+  "button": ["press"],
+  "input_button": ["press"],
+  "script": ["turn_on"],
+  "scene": ["turn_on"],
+  "automation": ["trigger", "turn_on", "turn_off"],
+  "climate": ["set_temperature", "set_hvac_mode", "turn_on", "turn_off"],
+  "cover": ["open_cover", "close_cover", "stop_cover", "set_cover_position"],
+  "fan": ["toggle", "turn_on", "turn_off", "set_percentage"],
+  "sensor": [],
+  "binary_sensor": [],
+  "person": [],
+  "device_tracker": [],
+  "weather": []
+}
+

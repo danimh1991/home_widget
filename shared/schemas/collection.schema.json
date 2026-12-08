@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://danieta.invalid/schemas/collection-v1.json",
+  "type": "object",
+  "required": ["id", "homeId", "name", "visibility", "revision", "rules", "items"],
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "homeId": {"type": "string", "format": "uuid"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 80},
+    "visibility": {"enum": ["shared", "personal"]},
+    "revision": {"type": "integer", "minimum": 1},
+    "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}, "maxItems": 100},
+    "items": {"type": "array", "items": {"$ref": "#/$defs/item"}, "maxItems": 500},
+    "appearance": {"type": "object", "additionalProperties": true}
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["kind", "operator", "value"],
+      "properties": {
+        "kind": {"enum": ["domain", "area", "label", "device_class", "entity"]},
+        "operator": {"enum": ["include", "exclude"]},
+        "value": {"type": "string", "minLength": 1, "maxLength": 255}
+      },
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "required": ["entityId", "position"],
+      "properties": {
+        "entityId": {"type": "string", "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"},
+        "position": {"type": "integer", "minimum": 0},
+        "overrides": {"type": "object", "additionalProperties": true}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+

@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info: {title: Danieta Home Widgets API, version: 1.0.0}
+servers: [{url: https://widgets.example.invalid}]
+paths:
+  /health:
+    get: {responses: {'200': {description: Servicio operativo}}}
+  /api/v1/capabilities:
+    get: {responses: {'200': {description: Capacidades y compatibilidad}}}
+  /api/v1/pairing/exchange:
+    post: {summary: Canjea un código de un solo uso, responses: {'200': {description: Sesión creada}, '400': {description: Código no válido}}}
+  /api/v1/sessions/refresh:
+    post: {summary: Renueva acceso, responses: {'200': {description: Token renovado}, '401': {description: Sesión revocada}}}
+  /api/v1/homes:
+    get: {security: [{bearerAuth: []}], responses: {'200': {description: Viviendas autorizadas}}}
+  /api/v1/homes/{homeId}/collections:
+    parameters: [{name: homeId, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {security: [{bearerAuth: []}], responses: {'200': {description: Colecciones visibles}}}
+    post: {security: [{bearerAuth: []}], responses: {'201': {description: Colección creada}}}
+  /api/v1/collections/{collectionId}:
+    parameters: [{name: collectionId, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {security: [{bearerAuth: []}], responses: {'200': {description: Colección}}}
+    put: {security: [{bearerAuth: []}], parameters: [{name: If-Match, in: header, required: true, schema: {type: string}}], responses: {'200': {description: Actualizada}, '409': {description: Conflicto}}}
+    delete: {security: [{bearerAuth: []}], responses: {'204': {description: Eliminada}}}
+  /api/v1/devices/register:
+    post: {security: [{bearerAuth: []}], responses: {'201': {description: Dispositivo registrado}}}
+  /api/v1/releases/latest:
+    get: {security: [{bearerAuth: []}], responses: {'200': {description: Última versión}}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}

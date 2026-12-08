@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "danieta-home-widgets",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {"enabled": true},
+  "vars": {
+    "ENVIRONMENT": "development",
+    "ALLOWED_ORIGINS": "https://widgets.example.invalid",
+    "FCM_PROJECT_ID": "configure-me"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "danieta-home-widgets",
+    "database_id": "00000000-0000-0000-0000-000000000000",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{
+    "binding": "RELEASES",
+    "bucket_name": "danieta-home-widgets-releases"
+  }],
+  "kv_namespaces": [{
+    "binding": "RATE_LIMITS",
+    "id": "00000000000000000000000000000000"
+  }]
+}
+

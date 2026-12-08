@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "protocolVersion": "1.0",
+  "minimumAndroidVersion": "1.0.0",
+  "minimumIntegrationVersion": "1.0.0",
+  "apiVersions": ["v1"],
+  "compatibilityPolicy": "Additive changes remain in v1; removals or semantic breaks require v2."
+}
+

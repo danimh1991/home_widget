@@ -1,0 +1,12 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialKeyguardLayout="@layout/widget_collection"
+    android:initialLayout="@layout/widget_collection"
+    android:minWidth="180dp" android:minHeight="110dp"
+    android:minResizeWidth="110dp" android:minResizeHeight="80dp"
+    android:previewLayout="@layout/widget_collection"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="com.danieta.homewidgets.widget.WidgetConfigureActivity" />
+
