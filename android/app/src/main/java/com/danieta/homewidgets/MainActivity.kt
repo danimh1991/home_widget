@@ -68,7 +68,7 @@ class MainViewModel(private val services: Services) : ViewModel() {
             require(haUrl.startsWith("https://")) { "Home Assistant debe usar HTTPS" }
             require(workerUrl.startsWith("https://")) { "El Worker debe usar HTTPS" }
             services.preferences.configure(haUrl = haUrl, workerUrl = workerUrl)
-            open(services.auth.beginHomeAssistantAuthorization(haUrl).first)
+            open(services.auth.beginHomeAssistantAuthorization(haUrl, workerUrl).first)
         }.onFailure { mutable.value = mutable.value.copy(message = it.message) }
     }
     fun handleOAuth(uri: Uri) = viewModelScope.launch {

@@ -44,7 +44,7 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.0', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
+app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.1', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
 app.get('/api/v1/capabilities', (c) => c.json({
   apiVersion: 'v1', protocolVersion: '1.0', minimumAndroidVersion: '1.0.0', minimumIntegrationVersion: '1.0.0',
   domains: ['light','switch','button','input_button','script','scene','automation','climate','cover','fan','sensor','binary_sensor','person','device_tracker','weather'],
@@ -357,7 +357,7 @@ api.get('/releases/:version/download', async (c) => {
 
 app.route('/api/v1', api);
 
-app.get('/', (c) => c.html(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Danieta Home Widgets</title><style>body{font-family:system-ui;max-width:760px;margin:10vh auto;padding:24px;color:#17212b;background:#f4f7f9}main{background:white;border-radius:20px;padding:32px;box-shadow:0 12px 40px #17324d18}h1{color:#006c4c}code{background:#edf3f0;padding:.2rem .4rem;border-radius:.3rem}</style><main><h1>Danieta Home Widgets</h1><p>Portal privado de distribución.</p><p>Inicia sesión desde la aplicación para consultar y descargar versiones autorizadas.</p><p>Estado del servicio: <code>operativo</code></p></main></html>`));
+app.get('/', (c) => c.html(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="redirect_uri" href="danieta-widgets://auth/callback"><title>Danieta Home Widgets</title><style>body{font-family:system-ui;max-width:760px;margin:10vh auto;padding:24px;color:#17212b;background:#f4f7f9}main{background:white;border-radius:20px;padding:32px;box-shadow:0 12px 40px #17324d18}h1{color:#006c4c}code{background:#edf3f0;padding:.2rem .4rem;border-radius:.3rem}</style></head><body><main><h1>Danieta Home Widgets</h1><p>Portal privado de distribución.</p><p>Inicia sesión desde la aplicación para consultar y descargar versiones autorizadas.</p><p>Estado del servicio: <code>operativo</code></p></main></body></html>`));
 
 app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Ruta no encontrada', requestId: c.get('requestId') } }, 404));
 app.onError((error, c) => {

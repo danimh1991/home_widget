@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Corrige el inicio de sesión OAuth con Home Assistant usando el Worker HTTPS como identificador de cliente IndieAuth.
+- Publica en el portal del Worker el retorno autorizado `danieta-widgets://auth/callback` para abrir de nuevo la aplicación.
+
 ## 1.0.0 - En desarrollo
 
 - Arquitectura inicial del Worker, integración Home Assistant y aplicación Android.

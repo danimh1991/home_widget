@@ -15,14 +15,14 @@ class AuthRepository(
     private val haApi: HomeAssistantApi,
     private val workerApi: WorkerApi,
 ) {
-    fun beginHomeAssistantAuthorization(haUrl: String): Pair<android.net.Uri, String> {
+    fun beginHomeAssistantAuthorization(haUrl: String, workerUrl: String): Pair<android.net.Uri, String> {
         val state = UUID.randomUUID().toString()
         tokens.put("oauth_state", state)
-        return haApi.authorizationUrl(haUrl, state) to state
+        return haApi.authorizationUrl(haUrl, oauthClientId(workerUrl), state) to state
     }
     suspend fun completeHomeAssistantAuthorization(haUrl: String, code: String, state: String) {
         require(tokens.get("oauth_state") == state) { "La respuesta OAuth no coincide con la solicitud" }
-        val result = haApi.exchangeCode(haUrl, code)
+        val result = haApi.exchangeCode(haUrl, oauthClientId(requireNotNull(preferences.workerUrl())), code)
         tokens.put("ha_access", result.accessToken)
         result.refreshToken?.let { tokens.put("ha_refresh", it) }
         tokens.put("ha_expiry", (System.currentTimeMillis() + result.expiresIn * 1000 - 30_000).toString())
@@ -58,12 +58,14 @@ class AuthRepository(
         if ((tokens.get("ha_expiry")?.toLongOrNull() ?: 0) > System.currentTimeMillis()) return current
         val base = preferences.haUrl() ?: error("Home Assistant no configurado")
         val refresh = tokens.get("ha_refresh") ?: error("Se requiere volver a autenticar Home Assistant")
-        val result = haApi.refresh(base, refresh)
+        val result = haApi.refresh(base, oauthClientId(requireNotNull(preferences.workerUrl())), refresh)
         tokens.put("ha_access", result.accessToken)
         tokens.put("ha_expiry", (System.currentTimeMillis() + result.expiresIn * 1000 - 30_000).toString())
         return result.accessToken
     }
     suspend fun isConfigured() = preferences.haUrl() != null && preferences.workerUrl() != null && tokens.get("worker_refresh") != null
     suspend fun logout() { tokens.clear(); preferences.clearConnection() }
+
+    private fun oauthClientId(workerUrl: String) = "${workerUrl.trimEnd('/')}/"
 }
 

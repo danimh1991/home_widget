@@ -14,13 +14,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 class HomeAssistantApi(private val http: OkHttpClient, private val json: Json) {
     val redirectUri = "danieta-widgets://auth/callback"
-    fun authorizationUrl(baseUrl: String, state: String): Uri = Uri.parse("${baseUrl.trimEnd('/')}/auth/authorize").buildUpon()
-        .appendQueryParameter("client_id", redirectUri).appendQueryParameter("redirect_uri", redirectUri)
+    fun authorizationUrl(baseUrl: String, clientId: String, state: String): Uri = Uri.parse("${baseUrl.trimEnd('/')}/auth/authorize").buildUpon()
+        .appendQueryParameter("client_id", clientId).appendQueryParameter("redirect_uri", redirectUri)
         .appendQueryParameter("state", state).build()
-    suspend fun exchangeCode(baseUrl: String, code: String): HaTokenResponse = token(baseUrl, FormBody.Builder()
-        .add("grant_type", "authorization_code").add("code", code).add("client_id", redirectUri).build())
-    suspend fun refresh(baseUrl: String, refreshToken: String): HaTokenResponse = token(baseUrl, FormBody.Builder()
-        .add("grant_type", "refresh_token").add("refresh_token", refreshToken).add("client_id", redirectUri).build())
+    suspend fun exchangeCode(baseUrl: String, clientId: String, code: String): HaTokenResponse = token(baseUrl, FormBody.Builder()
+        .add("grant_type", "authorization_code").add("code", code).add("client_id", clientId).build())
+    suspend fun refresh(baseUrl: String, clientId: String, refreshToken: String): HaTokenResponse = token(baseUrl, FormBody.Builder()
+        .add("grant_type", "refresh_token").add("refresh_token", refreshToken).add("client_id", clientId).build())
     private suspend fun token(baseUrl: String, body: FormBody): HaTokenResponse {
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/auth/token").post(body).build()
         return http.newCall(request).await().requireSuccess().use { json.decodeFromString(it.body.string()) }
