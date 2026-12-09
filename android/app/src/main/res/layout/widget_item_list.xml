@@ -1,0 +1,11 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/item_card" android:layout_width="match_parent" android:layout_height="64dp">
+    <ImageView android:id="@+id/item_background" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_item_background" android:scaleType="fitXY" android:contentDescription="" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp">
+        <ImageView android:id="@+id/item_icon" android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_device" android:contentDescription="" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="10dp">
+            <TextView android:id="@+id/item_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:id="@+id/item_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFB9C9DF" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/item_action" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:clickable="true" android:focusable="true" android:contentDescription="Cambiar estado" />
+</FrameLayout>

@@ -6,20 +6,101 @@ export const collectionRule = z.object({
   value: z.string().min(1).max(255),
 }).strict();
 
+const layout = z.enum(['auto', 'compact-grid', 'standard-grid', 'detailed-grid', 'list', 'cover-list']);
+const visualType = z.enum(['auto', 'light', 'switch', 'outlet', 'button', 'heating', 'cooling', 'thermostat', 'awning', 'blind', 'fan', 'sensor', 'temperature', 'humidity', 'presence', 'weather', 'media', 'generic']);
+const primaryAction = z.enum(['auto', 'toggle', 'turn-on', 'turn-off', 'execute', 'open', 'stop', 'close', 'open-details', 'open-advanced', 'none']);
+const component = z.enum(['icon','name','state','value','unit','secondaryValue','positionValue','positionBar','toggleButton','pressButton','openButton','stopButton','closeButton','syncIndicator','availabilityIndicator']);
+const color = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
+const icon = z.string().regex(/^mdi:[a-z0-9-]+$/).max(80);
+
+export const collectionAppearance = z.object({
+  layout: layout.optional(),
+  defaultVisualType: visualType.optional(),
+  theme: z.enum(['dark', 'light', 'system']).optional(),
+  columns: z.number().int().min(1).max(8).optional(),
+  automaticColumns: z.boolean().optional(),
+  widgetBackground: color.optional(),
+  activeBackground: color.optional(),
+  inactiveBackground: color.optional(),
+  errorBackground: color.optional(),
+  unavailableBackground: color.optional(),
+  activeIconColor: color.optional(),
+  inactiveIconColor: color.optional(),
+  primaryTextColor: color.optional(),
+  secondaryTextColor: color.optional(),
+  showTitle: z.boolean().optional(),
+  showNames: z.boolean().optional(),
+  showStates: z.boolean().optional(),
+  showSecondaryValues: z.boolean().optional(),
+  showConnectionIndicator: z.boolean().optional(),
+  showSummary: z.boolean().optional(), showIcons: z.boolean().optional(),
+  icon: icon.optional(), showRefreshButton: z.boolean().optional(),
+  sectionGapDp: z.number().int().min(0).max(32).optional(), showSectionSeparators: z.boolean().optional(),
+  separatorColor: color.optional(), separatorThicknessDp: z.number().int().min(1).max(4).optional(), outerCornerRadiusDp: z.number().int().min(0).max(48).optional(),
+  cardHeightDp: z.number().int().min(48).max(180).optional(), minCardWidthDp: z.number().int().min(56).max(240).optional(),
+  iconSizeDp: z.number().int().min(18).max(64).optional(), textSizeSp: z.number().int().min(9).max(24).optional(), valueTextSizeSp: z.number().int().min(9).max(24).optional(),
+  secondaryButtonSizeDp: z.number().int().min(36).max(64).optional(), progressBarHeightDp: z.number().int().min(2).max(16).optional(),
+  horizontalGapDp: z.number().int().min(0).max(24).optional(), verticalGapDp: z.number().int().min(0).max(24).optional(), itemPaddingDp: z.number().int().min(0).max(24).optional(), widgetPaddingDp: z.number().int().min(0).max(32).optional(),
+  components: z.array(component).max(15).optional(),
+}).strict();
+
+export const itemOverrides = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  visualType: visualType.optional(),
+  icon: icon.optional(), activeIcon: icon.optional(), inactiveIcon: icon.optional(), errorIcon: icon.optional(),
+  activeColor: color.optional(), inactiveColor: color.optional(), activeBackground: color.optional(), inactiveBackground: color.optional(),
+  showName: z.boolean().optional(), showState: z.boolean().optional(), showIcon: z.boolean().optional(),
+  iconSizeDp: z.number().int().min(18).max(64).optional(), textSizeSp: z.number().int().min(9).max(24).optional(), cardHeightDp: z.number().int().min(48).max(180).optional(),
+  components: z.array(component).max(15).optional(),
+  primaryAction: primaryAction.optional(),
+  secondaryInformation: z.enum(['auto', 'state', 'value', 'unit', 'none']).optional(),
+  unit: z.string().max(20).optional(),
+}).strict();
+
 export const collectionItem = z.object({
   entityId: z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/),
   position: z.number().int().nonnegative(),
   source: z.enum(['explicit', 'rule']).default('explicit'),
-  overrides: z.record(z.string(), z.unknown()).default({}),
+  overrides: itemOverrides.default({}),
 }).strict();
+
+const sectionBase = {
+  id: z.string().uuid(),
+  name: z.string().trim().min(1).max(80),
+  position: z.number().int().nonnegative(),
+  visible: z.boolean().default(true),
+  showTitle: z.boolean().optional(),
+  icon: icon.optional(),
+  appearance: collectionAppearance.default({}),
+};
+
+export const collectionSection = z.union([
+  z.object({ ...sectionBase, collectionId: z.string().uuid() }).strict(),
+  z.object({
+    ...sectionBase,
+    rules: z.array(collectionRule).max(100).default([]),
+    items: z.array(collectionItem).max(500).default([]),
+  }).strict(),
+]);
 
 export const collectionInput = z.object({
   name: z.string().trim().min(1).max(80),
+  type: z.enum(['simple', 'composite']).default('simple'),
   visibility: z.enum(['shared', 'personal']).default('shared'),
   rules: z.array(collectionRule).max(100).default([]),
   items: z.array(collectionItem).max(500).default([]),
-  appearance: z.record(z.string(), z.unknown()).default({}),
-}).strict();
+  appearance: collectionAppearance.default({}),
+  sections: z.array(collectionSection).max(24).default([]),
+}).strict().superRefine((value, context) => {
+  if (value.type === 'composite') {
+    if (value.sections.length === 0) context.addIssue({ code: z.ZodIssueCode.custom, path: ['sections'], message: 'Una colección compuesta necesita al menos una sección' });
+    if (value.items.length || value.rules.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Las colecciones compuestas definen entidades dentro de sections' });
+  } else if (value.sections.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['sections'], message: 'Una colección simple no puede contener sections' });
+  }
+  const ids = value.sections.map((section) => section.id);
+  if (new Set(ids).size !== ids.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['sections'], message: 'Los identificadores de sección deben ser únicos' });
+});
 
 export const homeInput = z.object({
   name: z.string().trim().min(1).max(80),

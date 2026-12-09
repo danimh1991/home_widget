@@ -1,0 +1,10 @@
+{
+  "name":"Climatización","visibility":"shared","rules":[],
+  "items":[
+    {"entityId":"button.encender_calefaccion","position":0,"source":"explicit","overrides":{"name":"Cal. ON","visualType":"heating","icon":"mdi:radiator","inactiveColor":"#FF9B5E","inactiveBackground":"#604234","primaryAction":"execute"}},
+    {"entityId":"button.apagar_calefaccion","position":1,"source":"explicit","overrides":{"name":"Cal. OFF","visualType":"heating","icon":"mdi:radiator-off","inactiveColor":"#AAB5C5","primaryAction":"execute"}},
+    {"entityId":"button.encender_refrigeracion","position":2,"source":"explicit","overrides":{"name":"Ref. ON","visualType":"cooling","icon":"mdi:snowflake","inactiveColor":"#80CFFF","inactiveBackground":"#304B62","primaryAction":"execute"}},
+    {"entityId":"button.apagar_refrigeracion","position":3,"source":"explicit","overrides":{"name":"Ref. OFF","visualType":"cooling","icon":"mdi:snowflake-off","inactiveColor":"#AAB5C5","primaryAction":"execute"}}
+  ],
+  "appearance":{"layout":"compact-grid","columns":4,"automaticColumns":false,"theme":"dark","cardHeightDp":72,"iconSizeDp":30,"textSizeSp":11,"horizontalGapDp":6,"verticalGapDp":4,"showTitle":true,"showNames":true,"showStates":false,"showSecondaryValues":false,"components":["icon","name","pressButton"],"widgetBackground":"#19232F","inactiveBackground":"#263442"}
+}

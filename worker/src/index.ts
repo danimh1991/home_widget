@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Env, Variables } from './types';
 import { ApiError } from './errors';
 import { authMiddleware, issueAccessToken, requireMembership, sha256 } from './security';
-import { collectionDocument, replaceCollectionChildren, type CollectionRow } from './collections';
+import { collectionDocument, replaceCollectionChildren, validateCollectionReferences, type CollectionRow } from './collections';
 import { collectionInput, deviceInput, homeInput } from './validation';
 import { encryptToken } from './crypto';
 import { dispatchPush } from './fcm';
@@ -44,7 +44,7 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.1', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
+app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.5', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
 app.get('/api/v1/capabilities', (c) => c.json({
   apiVersion: 'v1', protocolVersion: '1.0', minimumAndroidVersion: '1.0.0', minimumIntegrationVersion: '1.0.0',
   domains: ['light','switch','button','input_button','script','scene','automation','climate','cover','fan','sensor','binary_sensor','person','device_tracker','weather'],
@@ -76,6 +76,21 @@ async function authenticateConnector(c: Context<{ Bindings: Env; Variables: Vari
   if (!connection) throw new ApiError(401, 'unauthorized', 'Credencial de integración no válida');
 }
 
+async function ensureCollectionReferences(
+  c: Context<{ Bindings: Env; Variables: Variables }>, homeId: string, collectionId: string,
+  visibility: 'shared' | 'personal', ownerUserId: string | null, sections: unknown[],
+) {
+  try {
+    await validateCollectionReferences(c.env, homeId, collectionId, visibility, ownerUserId, sections);
+  } catch (reason) {
+    const message = reason instanceof Error ? reason.message : '';
+    if (message === 'circular_reference') throw new ApiError(400, 'circular_reference', 'La referencia crearía un ciclo entre colecciones');
+    if (message.startsWith('missing_reference:')) throw new ApiError(400, 'missing_reference', 'Una sección referencia una colección inexistente', { collectionId: message.split(':')[1] });
+    if (message.startsWith('private_reference:')) throw new ApiError(403, 'forbidden_reference', 'La colección referenciada no es accesible para este ámbito');
+    throw reason;
+  }
+}
+
 const pairingInput = z.object({ homeId: z.string().uuid(), haUserId: z.string().min(1).max(255), displayName: z.string().min(1).max(120) });
 app.post('/api/v1/integrations/pairing-codes', zValidator('json', pairingInput), async (c) => {
   const body = c.req.valid('json');
@@ -105,9 +120,10 @@ app.post('/api/v1/integrations/homes/:homeId/collections', zValidator('json', co
   await authenticateConnector(c, homeId);
   if (input.visibility !== 'shared') throw new ApiError(400, 'validation_error', 'Home Assistant solo administra colecciones compartidas');
   const id = crypto.randomUUID();
+  await ensureCollectionReferences(c, homeId, id, 'shared', null, input.sections);
   await c.env.DB.prepare(
-    'INSERT INTO collections(id,home_id,name,visibility,appearance_json) VALUES(?,?,?,?,?)',
-  ).bind(id, homeId, input.name, 'shared', JSON.stringify(input.appearance)).run();
+    'INSERT INTO collections(id,home_id,name,visibility,collection_type,appearance_json,sections_json) VALUES(?,?,?,?,?,?,?)',
+  ).bind(id, homeId, input.name, 'shared', input.type, JSON.stringify(input.appearance), JSON.stringify(input.sections)).run();
   await replaceCollectionChildren(c.env, id, input.rules, input.items);
   await c.env.DB.prepare('UPDATE homes SET revision=revision+1,updated_at=unixepoch() WHERE id=?').bind(homeId).run();
   const row = await c.env.DB.prepare('SELECT * FROM collections WHERE id=?').bind(id).first();
@@ -120,11 +136,12 @@ app.put('/api/v1/integrations/collections/:id', zValidator('json', collectionInp
   if (!row) throw new ApiError(404, 'not_found', 'Colección no encontrada');
   await authenticateConnector(c, row.home_id);
   if (row.visibility !== 'shared' || input.visibility !== 'shared') throw new ApiError(400, 'validation_error', 'Home Assistant solo administra colecciones compartidas');
+  await ensureCollectionReferences(c, row.home_id, row.id, 'shared', null, input.sections);
   const expected = Number(c.req.header('if-match')?.replaceAll('"', ''));
   if (!expected || expected !== row.revision) throw new ApiError(409, 'revision_conflict', 'La colección cambió en otro dispositivo', { currentRevision: row.revision });
   const result = await c.env.DB.prepare(
-    'UPDATE collections SET name=?,appearance_json=?,revision=revision+1,updated_at=unixepoch() WHERE id=? AND revision=?',
-  ).bind(input.name, JSON.stringify(input.appearance), row.id, expected).run();
+    'UPDATE collections SET name=?,collection_type=?,appearance_json=?,sections_json=?,revision=revision+1,updated_at=unixepoch() WHERE id=? AND revision=?',
+  ).bind(input.name, input.type, JSON.stringify(input.appearance), JSON.stringify(input.sections), row.id, expected).run();
   if (!result.meta.changes) throw new ApiError(409, 'revision_conflict', 'Conflicto de edición');
   await replaceCollectionChildren(c.env, row.id, input.rules, input.items);
   await c.env.DB.prepare('UPDATE homes SET revision=revision+1,updated_at=unixepoch() WHERE id=?').bind(row.home_id).run();
@@ -246,9 +263,10 @@ api.post('/homes/:homeId/collections', zValidator('json', collectionInput), asyn
   const role = await requireMembership(c.env, auth.userId, homeId);
   if (input.visibility === 'shared' && role !== 'admin') throw new ApiError(403, 'forbidden', 'Solo un administrador puede crear colecciones compartidas');
   const id = crypto.randomUUID();
+  await ensureCollectionReferences(c, homeId, id, input.visibility, input.visibility === 'personal' ? auth.userId : null, input.sections);
   await c.env.DB.prepare(
-    'INSERT INTO collections(id,home_id,owner_user_id,name,visibility,appearance_json) VALUES(?,?,?,?,?,?)',
-  ).bind(id, homeId, input.visibility === 'personal' ? auth.userId : null, input.name, input.visibility, JSON.stringify(input.appearance)).run();
+    'INSERT INTO collections(id,home_id,owner_user_id,name,visibility,collection_type,appearance_json,sections_json) VALUES(?,?,?,?,?,?,?,?)',
+  ).bind(id, homeId, input.visibility === 'personal' ? auth.userId : null, input.name, input.visibility, input.type, JSON.stringify(input.appearance), JSON.stringify(input.sections)).run();
   await replaceCollectionChildren(c.env, id, input.rules, input.items);
   await c.env.DB.prepare('UPDATE homes SET revision=revision+1,updated_at=unixepoch() WHERE id=?').bind(homeId).run();
   const row = await c.env.DB.prepare('SELECT * FROM collections WHERE id=?').bind(id).first();
@@ -269,11 +287,12 @@ api.put('/collections/:id', zValidator('json', collectionInput), async (c) => {
   const role = await requireMembership(c.env, auth.userId, row.home_id);
   if ((row.visibility === 'shared' || input.visibility === 'shared') && role !== 'admin') throw new ApiError(403, 'forbidden', 'Se requiere rol administrador');
   if (row.visibility === 'personal' && row.owner_user_id !== auth.userId) throw new ApiError(404, 'not_found', 'Colección no encontrada');
+  await ensureCollectionReferences(c, row.home_id, row.id, input.visibility, input.visibility === 'personal' ? auth.userId : null, input.sections);
   const expected = Number(c.req.header('if-match')?.replaceAll('"', ''));
   if (!expected || expected !== row.revision) throw new ApiError(409, 'revision_conflict', 'La colección cambió en otro dispositivo', { currentRevision: row.revision });
   const result = await c.env.DB.prepare(
-    'UPDATE collections SET name=?,visibility=?,owner_user_id=?,appearance_json=?,revision=revision+1,updated_at=unixepoch() WHERE id=? AND revision=?',
-  ).bind(input.name, input.visibility, input.visibility === 'personal' ? auth.userId : null, JSON.stringify(input.appearance), row.id, expected).run();
+    'UPDATE collections SET name=?,visibility=?,owner_user_id=?,collection_type=?,appearance_json=?,sections_json=?,revision=revision+1,updated_at=unixepoch() WHERE id=? AND revision=?',
+  ).bind(input.name, input.visibility, input.visibility === 'personal' ? auth.userId : null, input.type, JSON.stringify(input.appearance), JSON.stringify(input.sections), row.id, expected).run();
   if (!result.meta.changes) throw new ApiError(409, 'revision_conflict', 'Conflicto de edición');
   await replaceCollectionChildren(c.env, row.id, input.rules, input.items);
   await c.env.DB.prepare('UPDATE homes SET revision=revision+1,updated_at=unixepoch() WHERE id=?').bind(row.home_id).run();

@@ -1,0 +1,48 @@
+{
+  "name": "Danieta Home",
+  "visibility": "shared",
+  "type": "composite",
+  "rules": [],
+  "items": [],
+  "appearance": {
+    "theme": "dark",
+    "widgetBackground": "#19232F",
+    "showTitle": true,
+    "showConnectionIndicator": true,
+    "showRefreshButton": true,
+    "sectionGapDp": 8,
+    "showSectionSeparators": true,
+    "separatorColor": "#3A4A59",
+    "separatorThicknessDp": 1,
+    "widgetPaddingDp": 8
+  },
+  "sections": [
+    {
+      "id": "22ced53c-3000-4b6a-92e4-4a46dd0b5601",
+      "name": "Iluminación",
+      "position": 0,
+      "visible": true,
+      "showTitle": true,
+      "collectionId": "576ee574-3e4d-48cc-b2a1-86b193fd2b49",
+      "appearance": {"layout":"compact-grid","columns":5,"automaticColumns":false,"cardHeightDp":56,"iconSizeDp":24,"textSizeSp":10,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false,"showSummary":true}
+    },
+    {
+      "id": "22ced53c-3000-4b6a-92e4-4a46dd0b5602",
+      "name": "Climatización",
+      "position": 1,
+      "visible": true,
+      "showTitle": true,
+      "collectionId": "88228d4a-acd0-411b-98b7-287806a74019",
+      "appearance": {"layout":"compact-grid","columns":4,"automaticColumns":false,"cardHeightDp":60,"iconSizeDp":26,"textSizeSp":11,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false}
+    },
+    {
+      "id": "22ced53c-3000-4b6a-92e4-4a46dd0b5603",
+      "name": "Toldos",
+      "position": 2,
+      "visible": true,
+      "showTitle": true,
+      "collectionId": "902e61d3-2b9c-400c-9c06-c9d3a22d4034",
+      "appearance": {"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"progressBarHeightDp":5,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","positionBar","openButton","stopButton","closeButton"]}
+    }
+  ]
+}

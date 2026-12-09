@@ -1,5 +1,5 @@
 DOMAIN = "danieta_widget_manager"
-VERSION = "1.0.0"
+VERSION = "1.0.5"
 PROTOCOL_VERSION = "1.0"
 CONF_WORKER_URL = "worker_url"
 CONF_HOME_ID = "home_id"

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectionInput, deviceInput, homeInput } from '../src/validation';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 describe('collection validation', () => {
   it('accepts a mixed dynamic collection', () => {
@@ -15,6 +17,54 @@ describe('collection validation', () => {
   it('rejects malformed entity ids and unknown fields', () => {
     expect(() => collectionInput.parse({ name: 'x', items: [{ entityId: '../secret', position: 0 }] })).toThrow();
     expect(() => collectionInput.parse({ name: 'x', privilege: 'admin' })).toThrow();
+  });
+
+  it('accepts legacy empty appearance and strict visual overrides', () => {
+    expect(collectionInput.parse({ name: 'Luces', appearance: {}, items: [{
+      entityId: 'switch.salon_lampara_enchufe', position: 0,
+      overrides: { name: 'Lámpara', visualType: 'light', activeIcon: 'mdi:lightbulb-on' },
+    }] }).appearance).toEqual({});
+  });
+
+  it('rejects visual properties that no renderer implements', () => {
+    expect(() => collectionInput.parse({ name: 'x', appearance: { magicGlow: true } })).toThrow();
+    expect(() => collectionInput.parse({ name: 'x', appearance: { cornerRadius: 12 } })).toThrow();
+    expect(() => collectionInput.parse({ name: 'x', items: [{ entityId: 'light.salon', position: 0, overrides: { mysteryIcon: 'x' } }] })).toThrow();
+    expect(() => collectionInput.parse({ name: 'x', items: [{ entityId: 'light.salon', position: 0, overrides: { confirmation: true } }] })).toThrow();
+  });
+
+  it('validates every documented import example against production code', () => {
+    const directory = resolve(process.cwd(), '..', 'docs', 'examples');
+    for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'))) {
+      expect(() => collectionInput.parse(JSON.parse(readFileSync(resolve(directory, file), 'utf8'))), file).not.toThrow();
+    }
+  });
+
+  it('accepts responsive dimensions and functional cover components', () => {
+    const value = collectionInput.parse({
+      name: 'Toldos',
+      appearance: { layout: 'cover-list', cardHeightDp: 72, progressBarHeightDp: 5 },
+      items: [{ entityId: 'cover.salon', position: 0, overrides: { components: ['positionBar', 'openButton', 'stopButton', 'closeButton'] } }],
+    });
+    expect(value.appearance.layout).toBe('cover-list');
+  });
+
+  it('accepts independently configured referenced and embedded sections', () => {
+    const value = collectionInput.parse({
+      name: 'Danieta Home', type: 'composite', rules: [], items: [], appearance: {},
+      sections: [
+        { id: '5db3f4a1-ae64-4ac7-a548-245171eb5501', name: 'Luces', position: 0, collectionId: '5db3f4a1-ae64-4ac7-a548-245171eb5511', appearance: { layout: 'compact-grid', columns: 4, automaticColumns: false } },
+        { id: '5db3f4a1-ae64-4ac7-a548-245171eb5502', name: 'Toldos', position: 1, rules: [], items: [{ entityId: 'cover.salon', position: 0 }], appearance: { layout: 'cover-list', columns: 1 } },
+      ],
+    });
+    expect(value.sections[0]?.appearance.columns).toBe(4);
+    expect(value.sections[1]?.appearance.layout).toBe('cover-list');
+  });
+
+  it('rejects duplicate section ids and simple collections with sections', () => {
+    const section = { id: '5db3f4a1-ae64-4ac7-a548-245171eb5501', name: 'Luces', position: 0, collectionId: '5db3f4a1-ae64-4ac7-a548-245171eb5511' };
+    expect(() => collectionInput.parse({ name: 'x', type: 'composite', sections: [section, { ...section, position: 1 }] })).toThrow();
+    expect(() => collectionInput.parse({ name: 'x', type: 'simple', sections: [section] })).toThrow();
   });
 });
 

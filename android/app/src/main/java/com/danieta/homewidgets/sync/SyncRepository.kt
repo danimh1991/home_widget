@@ -12,6 +12,7 @@ import com.danieta.homewidgets.model.CollectionDocument
 import com.danieta.homewidgets.network.HomeAssistantApi
 import com.danieta.homewidgets.network.WorkerApi
 import com.danieta.homewidgets.widget.CollectionWidgetProvider
+import com.danieta.homewidgets.widget.WidgetActionReceiver
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -41,6 +42,7 @@ class SyncRepository(
                 friendlyName = state.attributes["friendly_name"]?.jsonPrimitive?.contentOrNull ?: state.entityId,
                 attributesJson = json.encodeToString(state.attributes), lastUpdated = now, stale = false,
             ) })
+            states.forEach { WidgetActionReceiver.confirmed(it.entityId) }
             preferences.setLastSync(now)
         }.onFailure { dao.markAllStale() }.getOrThrow()
         updateWidgets(reason)

@@ -1,0 +1,58 @@
+{
+  "name": "Danieta Home",
+  "visibility": "shared",
+  "type": "composite",
+  "rules": [],
+  "items": [],
+  "appearance": {"theme":"dark","widgetBackground":"#19232F","showTitle":true,"showConnectionIndicator":true,"showRefreshButton":true,"sectionGapDp":8,"showSectionSeparators":true,"separatorColor":"#3A4A59","separatorThicknessDp":1,"widgetPaddingDp":8},
+  "sections": [
+    {
+      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d101",
+      "name": "Iluminación",
+      "position": 0,
+      "visible": true,
+      "showTitle": true,
+      "rules": [],
+      "appearance": {"layout":"compact-grid","columns":5,"automaticColumns":false,"cardHeightDp":56,"iconSizeDp":24,"textSizeSp":10,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false,"showSummary":true,"activeIconColor":"#FFD36A","inactiveIconColor":"#AAB5C5","activeBackground":"#6B5730","inactiveBackground":"#263442"},
+      "items": [
+        {"entityId":"light.salon_lampara","position":0,"source":"explicit","overrides":{"name":"Lámpara","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.salon_lamparita","position":1,"source":"explicit","overrides":{"name":"Lamparita","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.comedor","position":2,"source":"explicit","overrides":{"name":"Comedor","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.cocina_1","position":3,"source":"explicit","overrides":{"name":"Cocina 1","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.cocina_2","position":4,"source":"explicit","overrides":{"name":"Cocina 2","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.terraza","position":5,"source":"explicit","overrides":{"name":"Terraza","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.bano_pasillo_1","position":6,"source":"explicit","overrides":{"name":"Baño 1","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.bano_pasillo_2","position":7,"source":"explicit","overrides":{"name":"Baño 2","visualType":"light","primaryAction":"toggle"}},
+        {"entityId":"light.bano_habitacion_espejo","position":8,"source":"explicit","overrides":{"name":"Espejo","visualType":"light","primaryAction":"toggle"}}
+      ]
+    },
+    {
+      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d102",
+      "name": "Climatización",
+      "position": 1,
+      "visible": true,
+      "showTitle": true,
+      "rules": [],
+      "appearance": {"layout":"compact-grid","columns":4,"automaticColumns":false,"cardHeightDp":60,"iconSizeDp":26,"textSizeSp":11,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false},
+      "items": [
+        {"entityId":"button.encender_calefaccion","position":0,"source":"explicit","overrides":{"name":"Cal. ON","visualType":"heating","icon":"mdi:radiator","primaryAction":"execute","activeColor":"#FF985F","activeBackground":"#684333"}},
+        {"entityId":"button.apagar_calefaccion","position":1,"source":"explicit","overrides":{"name":"Cal. OFF","visualType":"heating","icon":"mdi:radiator-off","primaryAction":"execute"}},
+        {"entityId":"button.encender_refrigeracion","position":2,"source":"explicit","overrides":{"name":"Ref. ON","visualType":"cooling","icon":"mdi:snowflake","primaryAction":"execute","activeColor":"#7CC7FF","activeBackground":"#31516B"}},
+        {"entityId":"button.apagar_refrigeracion","position":3,"source":"explicit","overrides":{"name":"Ref. OFF","visualType":"cooling","icon":"mdi:snowflake-off","primaryAction":"execute"}}
+      ]
+    },
+    {
+      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d103",
+      "name": "Toldos",
+      "position": 2,
+      "visible": true,
+      "showTitle": true,
+      "rules": [],
+      "appearance": {"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"progressBarHeightDp":5,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","positionBar","openButton","stopButton","closeButton"]},
+      "items": [
+        {"entityId":"cover.salon_awning_0001","position":0,"source":"explicit","overrides":{"name":"Salón","visualType":"awning"}},
+        {"entityId":"cover.dormitorio_awning_0002","position":1,"source":"explicit","overrides":{"name":"Dormitorio","visualType":"awning"}}
+      ]
+    }
+  ]
+}

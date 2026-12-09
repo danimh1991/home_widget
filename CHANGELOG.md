@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.8
+
+- Corrige el inflado de las secciones compuestas en launchers Samsung usando únicamente clases compatibles con `RemoteViews`.
+- Evita que el estado vacío del adaptador simple se superponga a las colecciones compuestas.
+- Mantiene controles táctiles directos para luces, climatización y toldos dentro del widget unificado.
+
+## 1.0.4
+
+- Añade configuración declarativa de medidas, componentes y acciones mediante JSON validado estrictamente.
+- Compacta iluminación y climatización y añade filas especializadas de toldos con posición y controles independientes.
+- Muestra estados de procesamiento, envío y error en acciones momentáneas, manteniendo toda la tarjeta como objetivo táctil.
+- Amplía el editor visual y los ejemplos importables sin exigir recrear los widgets existentes.
+
+## 1.0.3
+
+- Corrige la pulsación de las tarjetas en launchers que no despachan acciones asociadas al contenedor raíz de un elemento remoto.
+- Añade un objetivo táctil interno que cubre toda la tarjeta y conserva el diseño visual completo como zona pulsable.
+- Aísla la plantilla de acción de cada instancia del widget para evitar reutilizar `PendingIntent` antiguos en caché.
+
+## 1.0.2
+
+- Sustituye la lista genérica del launcher por un motor de tarjetas y cuadrículas `RemoteViews` responsive.
+- Separa el dominio real de Home Assistant del tipo visual, con alias, iconos y acciones por elemento.
+- Aplica `appearance`, `overrides` y ajustes locales con precedencia explícita, paletas clara y oscura y estados accesibles.
+- Hace pulsable toda la tarjeta y muestra procesamiento hasta la confirmación de estado por Home Assistant.
+- Añade catálogo MDI vectorial seguro, editor visual, JSON Schema estricto, ejemplos importables y pruebas de aceptación del caso de nueve luces.
+
 ## 1.0.1
 
 - Corrige el inicio de sesión OAuth con Home Assistant usando el Worker HTTPS como identificador de cliente IndieAuth.

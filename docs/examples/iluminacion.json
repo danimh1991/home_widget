@@ -1,0 +1,15 @@
+{
+  "name": "Iluminación", "visibility": "shared", "rules": [],
+  "items": [
+    {"entityId":"switch.salon_lampara_enchufe","position":0,"source":"explicit","overrides":{"name":"Lámpara","visualType":"light"}},
+    {"entityId":"switch.salon_lamparita_enchufe","position":1,"source":"explicit","overrides":{"name":"Lamparita","visualType":"light"}},
+    {"entityId":"switch.comedor_comedor_interruptor_1","position":2,"source":"explicit","overrides":{"name":"Comedor","visualType":"light"}},
+    {"entityId":"switch.cocina_zona_cocina_interruptor_1","position":3,"source":"explicit","overrides":{"name":"Cocina 1","visualType":"light"}},
+    {"entityId":"switch.cocina_zona_cocina_interruptor_2","position":4,"source":"explicit","overrides":{"name":"Cocina 2","visualType":"light"}},
+    {"entityId":"switch.terraza_terraza_interruptor_1","position":5,"source":"explicit","overrides":{"name":"Terraza","visualType":"light"}},
+    {"entityId":"switch.bano_pasillo_bano_pasillo_interruptor_1","position":6,"source":"explicit","overrides":{"name":"Baño 1","visualType":"light"}},
+    {"entityId":"switch.bano_pasillo_bano_pasillo_interruptor_2","position":7,"source":"explicit","overrides":{"name":"Baño 2","visualType":"light"}},
+    {"entityId":"switch.bano_habitacion_espejo_bano_interruptor_1","position":8,"source":"explicit","overrides":{"name":"Espejo","visualType":"light"}}
+  ],
+  "appearance": {"layout":"compact-grid","defaultVisualType":"light","theme":"dark","columns":5,"automaticColumns":false,"cardHeightDp":60,"minCardWidthDp":62,"iconSizeDp":26,"textSizeSp":10,"horizontalGapDp":4,"verticalGapDp":4,"itemPaddingDp":4,"showTitle":true,"showSummary":true,"showNames":true,"showStates":false,"showSecondaryValues":false,"showConnectionIndicator":true,"components":["icon","name","toggleButton"],"activeIconColor":"#FFD36A","inactiveIconColor":"#AAB5C5","activeBackground":"#6B5730","inactiveBackground":"#263442","widgetBackground":"#19232F"}
+}

@@ -1,0 +1,17 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/item_card" android:layout_width="match_parent" android:layout_height="72dp">
+    <ImageView android:id="@+id/item_background" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_item_background" android:scaleType="fitXY" android:contentDescription="" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+        <ImageView android:id="@+id/item_icon" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_blinds" android:contentDescription="" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="8dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/item_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/item_position" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8FD3FF" android:textSize="11sp" />
+            </LinearLayout>
+            <ProgressBar android:id="@+id/item_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp" android:max="100" />
+            <TextView android:id="@+id/item_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#FFB9C9DF" android:textSize="9sp" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/item_open" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="3dp" android:background="@drawable/widget_control_background" android:src="@drawable/ic_chevron_up" android:tint="#FFFFFFFF" android:contentDescription="Abrir" />
+        <ImageButton android:id="@+id/item_stop" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="3dp" android:background="@drawable/widget_control_background" android:src="@drawable/ic_stop" android:tint="#FFFFFFFF" android:contentDescription="Detener" />
+        <ImageButton android:id="@+id/item_close" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="3dp" android:background="@drawable/widget_control_background" android:src="@drawable/ic_chevron_down" android:tint="#FFFFFFFF" android:contentDescription="Cerrar" />
+    </LinearLayout>
+</FrameLayout>

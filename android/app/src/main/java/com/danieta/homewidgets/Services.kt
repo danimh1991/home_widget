@@ -28,7 +28,7 @@ class Services(context: Context) {
     val haApi = HomeAssistantApi(http, json)
     val auth = AuthRepository(preferences, tokens, haApi, workerApi)
     val sync = SyncRepository(context, database.dao(), preferences, auth, workerApi, haApi, json)
-    val webSocket = HaWebSocketManager(http, json, scope, auth, preferences, database.dao())
+    val webSocket = HaWebSocketManager(http, json, scope, auth, preferences, database.dao()) { sync.updateWidgets("websocket") }
     val updates = UpdateManager(context, http, workerApi, auth, preferences)
 }
 

@@ -20,11 +20,13 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.util.concurrent.atomic.AtomicBoolean
+import com.danieta.homewidgets.widget.WidgetActionReceiver
 import kotlin.math.min
 
 class HaWebSocketManager(
     private val http: OkHttpClient, private val json: Json, private val scope: CoroutineScope,
     private val auth: AuthRepository, private val preferences: AppPreferences, private val dao: DanietaDao,
+    private val onStateChanged: () -> Unit = {},
 ) {
     private var socket: WebSocket? = null
     private val stopped = AtomicBoolean(false)
@@ -60,6 +62,8 @@ class HaWebSocketManager(
                 attributes["friendly_name"]?.jsonPrimitive?.contentOrNull ?: entityId,
                 attributes.toString(), System.currentTimeMillis(), false,
             )))
+            WidgetActionReceiver.confirmed(entityId)
+            onStateChanged()
         }
     }
     private fun reconnect() {

@@ -6,10 +6,23 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable data class CollectionRule(val kind: String, val operator: String, val value: String)
 @Serializable data class CollectionItem(val entityId: String, val position: Int, val source: String = "explicit", val overrides: Map<String, JsonElement> = emptyMap())
+@Serializable data class CollectionSection(
+    val id: String,
+    val name: String,
+    val position: Int,
+    val visible: Boolean = true,
+    val showTitle: Boolean? = null,
+    val icon: String? = null,
+    val collectionId: String? = null,
+    val rules: List<CollectionRule> = emptyList(),
+    val items: List<CollectionItem> = emptyList(),
+    val appearance: Map<String, JsonElement> = emptyMap(),
+)
 @Serializable data class CollectionDocument(
     val id: String, val homeId: String, val name: String, val visibility: String,
     val revision: Long, val rules: List<CollectionRule> = emptyList(),
     val items: List<CollectionItem> = emptyList(), val appearance: Map<String, JsonElement> = emptyMap(),
+    val type: String = "simple", val sections: List<CollectionSection> = emptyList(),
 )
 @Serializable data class CollectionList(val items: List<CollectionDocument>)
 @Serializable data class HomeSummary(val id: String, val name: String, val revision: Long, val role: String)

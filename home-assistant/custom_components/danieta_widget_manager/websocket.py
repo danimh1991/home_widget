@@ -117,7 +117,7 @@ async def ws_diagnostics(hass, connection, msg):
             "collections": len(runtime.cached_collections),
             "entities": len(async_inventory(hass)),
             "revision": runtime.revision,
-            "version": "1.0.1",
+            "version": "1.0.5",
         })
     except ValueError as err:
         _error(connection, msg, err)

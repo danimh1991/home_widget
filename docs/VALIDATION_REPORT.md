@@ -1,6 +1,24 @@
 # Informe de validación
 
-## Ejecutado
+## Rediseño 1.0.2 — 8 de diciembre de 2026
+
+Ejecutado en este checkout:
+
+- Worker: 9 pruebas superadas; TypeScript y ESLint sin errores. Incluye validación de los siete JSON de ejemplo con el validador de producción.
+- Home Assistant: sintaxis Python compilada y tarjeta JavaScript verificada con `node --check`.
+- Recursos Android: todos los XML y vectores nuevos son XML bien formado.
+- `git diff --check`: sin errores de whitespace.
+
+No ejecutado en este equipo:
+
+- Gradle y las pruebas JVM Android: no existe Java ni `JAVA_HOME`.
+- `pytest`: el intérprete Python disponible no tiene `pytest` instalado.
+- Instalación, redimensionado y pulsaciones en un App Widget real: no hay emulador ni launcher Android accesible.
+- APK 1.0.2 firmada: no se generó; no se modificaron ni solicitaron credenciales de firma.
+
+Por tanto, el rediseño 1.0.2 no debe considerarse validado visualmente hasta completar esos cuatro puntos. Los resultados históricos siguientes corresponden a 1.0.0, no a este cambio.
+
+## Histórico 1.0.0
 
 - Análisis de `config.rar` en solo lectura: HA 2026.11.3, Programador 1.2.1, dashboards/recursos YAML y entidades reales.
 - Type-check y ESLint del Worker.

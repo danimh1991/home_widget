@@ -40,7 +40,7 @@ class WorkerClient:
         return await self._request(
             "POST", "/api/v1/integrations/register",
             headers={"Authorization": f"Bearer {bootstrap_token}"},
-            json={"name": name, "haInstanceId": instance_id, "integrationVersion": "1.0.0", "protocolVersion": "1.0"},
+            json={"name": name, "haInstanceId": instance_id, "integrationVersion": "1.0.5", "protocolVersion": "1.0"},
         )
 
     async def collections(self, home_id: str) -> list[dict[str, Any]]:
@@ -50,7 +50,7 @@ class WorkerClient:
     async def save_collection(self, home_id: str, collection: dict[str, Any]) -> dict[str, Any]:
         collection_id = collection.get("id")
         payload = {
-            key: collection[key] for key in ("name", "visibility", "rules", "items", "appearance")
+            key: collection[key] for key in ("name", "visibility", "type", "rules", "items", "appearance", "sections")
             if key in collection
         }
         if collection_id:

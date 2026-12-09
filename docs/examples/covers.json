@@ -1,0 +1,1 @@
+{"name":"Toldos (adaptar entidades)","visibility":"personal","rules":[],"items":[{"entityId":"cover.example_awning","position":0,"source":"explicit","overrides":{"name":"Toldo","visualType":"awning","icon":"mdi:blinds","primaryAction":"auto","showState":true}}],"appearance":{"layout":"detailed-grid","columns":1,"automaticColumns":false,"theme":"dark","showStates":true}}

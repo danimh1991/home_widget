@@ -1,0 +1,1 @@
+{"name":"Luces dinámicas","visibility":"shared","rules":[{"kind":"label","operator":"include","value":"widget_lights"},{"kind":"area","operator":"exclude","value":"exterior"}],"items":[],"appearance":{"layout":"compact-grid","defaultVisualType":"light","theme":"dark","automaticColumns":true,"showStates":false}}
