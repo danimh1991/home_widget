@@ -11,6 +11,7 @@
 config.rar
 *.apk
 *.aab
+**/NUL
 *.zip
 /dist/
 .pytest_cache/
