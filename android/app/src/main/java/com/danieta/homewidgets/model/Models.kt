@@ -17,11 +17,13 @@ import kotlinx.serialization.json.JsonElement
     val rules: List<CollectionRule> = emptyList(),
     val items: List<CollectionItem> = emptyList(),
     val appearance: Map<String, JsonElement> = emptyMap(),
+    val entityGroups: Map<String, List<String>> = emptyMap(),
 )
 @Serializable data class CollectionDocument(
     val id: String, val homeId: String, val name: String, val visibility: String,
     val revision: Long, val rules: List<CollectionRule> = emptyList(),
     val items: List<CollectionItem> = emptyList(), val appearance: Map<String, JsonElement> = emptyMap(),
+    val entityGroups: Map<String, List<String>> = emptyMap(),
     val type: String = "simple", val sections: List<CollectionSection> = emptyList(),
 )
 @Serializable data class CollectionList(val items: List<CollectionDocument>)

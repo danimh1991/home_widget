@@ -13,6 +13,8 @@ const component = z.enum(['icon','name','state','value','unit','secondaryValue',
 const color = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
 const icon = z.string().regex(/^mdi:[a-z0-9-]+$/).max(80);
 const entityId = z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/);
+const entityGroupName = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/);
+const entityGroups = z.record(entityGroupName, z.array(entityId).min(1).max(200)).default({});
 const dynamicValue = z.union([z.string().max(255), z.number(), z.boolean()]);
 const dynamicValueFrom = z.object({ entityId, attribute: z.string().min(1).max(80).optional() }).strict();
 const dynamicCheck = z.object({
@@ -21,9 +23,14 @@ const dynamicCheck = z.object({
   value: dynamicValue.optional(), values: z.array(dynamicValue).min(1).max(20).optional(), valueFrom: dynamicValueFrom.optional(),
 }).strict();
 const dynamicCondition = z.object({
-  entities: z.array(entityId).min(1).max(100), quantifier: z.enum(['all', 'any']).default('all'),
+  entities: z.array(entityId).max(100).default([]), entityGroup: entityGroupName.optional(),
+  entityGroups: z.array(entityGroupName).max(20).optional(), quantifier: z.enum(['all', 'any']).default('all'),
   match: z.enum(['all', 'any']).default('all'), checks: z.array(dynamicCheck).min(1).max(20),
-}).strict();
+}).strict().superRefine((value, context) => {
+  if (!value.entities.length && !value.entityGroup && !value.entityGroups?.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['entities'], message: 'La condición necesita entidades o grupos' });
+  }
+});
 const dynamicState = z.object({
   dependencies: z.array(entityId).max(200).default([]),
   rules: z.array(z.object({
@@ -92,6 +99,7 @@ const sectionBase = {
   showTitle: z.boolean().optional(),
   icon: icon.optional(),
   appearance: collectionAppearance.default({}),
+  entityGroups,
 };
 
 export const collectionSection = z.union([
@@ -110,6 +118,7 @@ export const collectionInput = z.object({
   rules: z.array(collectionRule).max(100).default([]),
   items: z.array(collectionItem).max(500).default([]),
   appearance: collectionAppearance.default({}),
+  entityGroups,
   sections: z.array(collectionSection).max(24).default([]),
 }).strict().superRefine((value, context) => {
   if (value.type === 'composite') {
@@ -120,6 +129,19 @@ export const collectionInput = z.object({
   }
   const ids = value.sections.map((section) => section.id);
   if (new Set(ids).size !== ids.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['sections'], message: 'Los identificadores de sección deben ser únicos' });
+  const validateGroupReferences = (items: z.infer<typeof collectionItem>[], groups: Record<string, string[]>, path: (string | number)[]) => {
+    items.forEach((item, itemIndex) => item.overrides.dynamicState?.rules.forEach((rule, ruleIndex) =>
+      rule.conditions.forEach((condition, conditionIndex) => {
+        const names = [condition.entityGroup, ...(condition.entityGroups ?? [])].filter((name): name is string => Boolean(name));
+        names.forEach((name) => {
+          if (!groups[name]) context.addIssue({ code: z.ZodIssueCode.custom, path: [...path, itemIndex, 'overrides', 'dynamicState', 'rules', ruleIndex, 'conditions', conditionIndex, 'entityGroup'], message: `Grupo inexistente: ${name}` });
+        });
+      })));
+  };
+  validateGroupReferences(value.items, value.entityGroups, ['items']);
+  value.sections.forEach((section, sectionIndex) => {
+    if ('items' in section) validateGroupReferences(section.items, { ...value.entityGroups, ...section.entityGroups }, ['sections', sectionIndex, 'items']);
+  });
 });
 
 export const homeInput = z.object({

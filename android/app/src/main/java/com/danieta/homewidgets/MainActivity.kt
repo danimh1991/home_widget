@@ -1,8 +1,12 @@
 package com.danieta.homewidgets
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
@@ -39,6 +43,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.danieta.homewidgets.widget.DynamicDiagnosticsExporter
 
 data class MainUiState(
     val loading: Boolean = true, val configured: Boolean = false, val homeAssistantAuthorized: Boolean = false,
@@ -104,6 +109,11 @@ class MainViewModel(private val services: Services) : ViewModel() {
             open(services.updates.installationIntent(uri))
         }.onFailure { mutable.value = mutable.value.copy(message = it.message) }
     }
+    fun diagnostics(onReady: (String) -> Unit) = viewModelScope.launch {
+        runCatching { DynamicDiagnosticsExporter.export(services) }
+            .onSuccess(onReady)
+            .onFailure { mutable.value = mutable.value.copy(message = it.message ?: "No se pudo generar el diagnóstico") }
+    }
     fun logout() = viewModelScope.launch { services.webSocket.stop(); services.auth.logout(); refresh() }
 }
 
@@ -116,14 +126,19 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = MainViewModel(services) as T
         })[MainViewModel::class.java]
         handleIntent(intent)
-        setContent { MaterialTheme { MainScreen(model, { url -> CustomTabsIntent.Builder().build().launchUrl(this, url) }, { updateIntent -> startActivity(updateIntent) }) } }
+        setContent { MaterialTheme { MainScreen(model, { url -> CustomTabsIntent.Builder().build().launchUrl(this, url) }, { updateIntent -> startActivity(updateIntent) }, {
+            model.diagnostics { value ->
+                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Diagnóstico Danieta", value))
+                Toast.makeText(this, "Diagnóstico copiado", Toast.LENGTH_SHORT).show()
+            }
+        }) } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handleIntent(intent) }
     private fun handleIntent(intent: Intent) { intent.data?.takeIf { it.scheme == "danieta-widgets" }?.let(model::handleOAuth) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun MainScreen(model: MainViewModel, openUrl: (Uri) -> Unit, openIntent: (Intent) -> Unit) {
+@Composable private fun MainScreen(model: MainViewModel, openUrl: (Uri) -> Unit, openIntent: (Intent) -> Unit, copyDiagnostics: () -> Unit) {
     val state by model.state.collectAsState()
     var haUrl by remember { mutableStateOf("") }; var workerUrl by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }
     Scaffold(topBar = { TopAppBar(title = { Text("Danieta Home Widgets") }) }) { padding ->
@@ -150,6 +165,7 @@ class MainActivity : ComponentActivity() {
                     OutlinedButton(model::checkUpdate) { Text("Buscar actualización") }
                 }
                 state.updateVersion?.let { version -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Versión $version disponible", style = MaterialTheme.typography.titleMedium); Text(state.updateChangelog.orEmpty()); Button({ model.installUpdate(openIntent) }) { Text("Descargar, verificar e instalar") } } } }
+                OutlinedButton(copyDiagnostics) { Text("Copiar diagnóstico dinámico") }
                 OutlinedButton(model::logout) { Text("Cerrar sesión") }
                 Text("Añade un widget desde el selector del launcher. Cada instancia permite elegir una colección sin configurar acciones individuales.")
             }

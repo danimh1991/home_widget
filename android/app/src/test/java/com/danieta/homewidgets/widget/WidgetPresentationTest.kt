@@ -7,6 +7,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -122,6 +124,78 @@ class WidgetPresentationTest {
         assertEquals(false, unsupported.positionEditable)
         assertEquals(false, disabled.positionEditable)
         assertEquals(0xff14b8a6.toInt(), supported.iconColor)
+    }
+
+    @Test fun `all entities may satisfy different checks and numeric strings are normalized`() {
+        val dynamic = Json.parseToJsonElement("""
+            {"rules":[
+              {"id":"off","background":"#00FF00","iconColor":"#112233","conditions":[
+                {"entityGroup":"zones","quantifier":"all","match":"any","checks":[
+                  {"attribute":"state","operator":"equals","value":"off"},
+                  {"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.off"}}
+                ]}
+              ]},
+              {"id":"partial","background":"#FECACA","iconColor":"#DC2626","conditions":[
+                {"entityGroup":"zones","checks":[{"attribute":"state","operator":"exists"}]}
+              ]}
+            ]}
+        """.trimIndent()).jsonObject
+        val overrides = mapOf("dynamicState" to dynamic)
+        val groups = mapOf("zones" to listOf("climate.one", "climate.two", "climate.three"))
+        val states = mapOf(
+            "climate.one" to StateSnapshot("off", JsonObject(emptyMap())),
+            "climate.two" to StateSnapshot("heat", buildJsonObject { put("temperature", 8) }),
+            "climate.three" to StateSnapshot("heat", buildJsonObject { put("temperature", 8.0) }),
+            "input_number.off" to StateSnapshot("8.0", JsonObject(emptyMap())),
+        )
+        val result = DynamicStateEvaluator.evaluateDetailed(overrides, states, groups)
+        assertEquals("off", result?.visual?.id)
+        assertEquals(0xff00ff00.toInt(), result?.visual?.backgroundColor)
+        assertEquals(setOf("climate.one", "climate.two", "climate.three", "input_number.off"), DynamicStateEvaluator.dependencies(overrides, groups))
+    }
+
+    @Test fun `empty and missing groups never satisfy all quantifier`() {
+        val dynamic = Json.parseToJsonElement("""
+            {"rules":[{"id":"invalid","background":"#00000000","iconColor":"#FFFFFF","conditions":[
+              {"entityGroup":"missing","quantifier":"all","checks":[{"attribute":"state","operator":"exists"}]}
+            ]}]}
+        """.trimIndent()).jsonObject
+        val result = DynamicStateEvaluator.evaluateDetailed(mapOf("dynamicState" to dynamic), emptyMap(), emptyMap())
+        assertEquals(null, result?.visual)
+        assertEquals(true, result?.diagnostics.toString().contains("Grupo de entidades inexistente"))
+        assertEquals(0x00000000, parseDynamicColor("#00000000"))
+        assertEquals(0xffdc2626.toInt(), parseDynamicColor("#DC2626"))
+        assertEquals(0x80112233.toInt(), parseDynamicColor("#11223380"))
+        assertEquals("#11223380", dynamicColorText(0x80112233.toInt()))
+    }
+
+    @Test fun `off thermostat without temperature is not classified as error`() {
+        val dynamic = Json.parseToJsonElement("""
+            {"rules":[
+              {"id":"error","background":"#E9D5FF","iconColor":"#9333EA","conditions":[
+                {"entityGroup":"zones","quantifier":"any","match":"all","checks":[
+                  {"attribute":"state","operator":"not-equals","value":"off"},
+                  {"attribute":"temperature","operator":"missing"}
+                ]}
+              ]},
+              {"id":"off","background":"#E0F2FE","iconColor":"#DC2626","conditions":[
+                {"entityGroup":"zones","quantifier":"all","match":"any","checks":[
+                  {"attribute":"state","operator":"equals","value":"off"},
+                  {"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.off"}}
+                ]}
+              ]}
+            ]}
+        """.trimIndent()).jsonObject
+        val result = DynamicStateEvaluator.evaluateDetailed(
+            mapOf("dynamicState" to dynamic),
+            mapOf(
+                "climate.off" to StateSnapshot("off", JsonObject(emptyMap())),
+                "climate.at_setpoint" to StateSnapshot("heat", buildJsonObject { put("temperature", "8.0") }),
+                "input_number.off" to StateSnapshot("8", JsonObject(emptyMap())),
+            ),
+            mapOf("zones" to listOf("climate.off", "climate.at_setpoint")),
+        )
+        assertEquals("off", result?.visual?.id)
     }
 
     private fun condition(entity: String, attribute: String, operator: String, value: String) = buildJsonObject {

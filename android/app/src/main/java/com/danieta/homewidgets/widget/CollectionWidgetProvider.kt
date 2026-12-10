@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import com.danieta.homewidgets.DanietaApplication
@@ -82,7 +83,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                 if (composite && document != null) {
                     val sections = CompositeCollectionResolver.resolve(document, documents, local)
                     val sectionItems = sections.flatMap { it.items }
-                    val dependencyIds = sectionItems.flatMap { DynamicStateEvaluator.dependencies(it.overrides) }
+                    val dependencyIds = sections.flatMap { section -> section.items.flatMap { DynamicStateEvaluator.dependencies(it.overrides, section.entityGroups) } }
                     val allStates = dao.states((sectionItems.map { it.entityId } + dependencyIds).distinct()).associateBy { it.entityId }
                     val lightItems = sections.flatMap { it.items }.filter { it.entityId.startsWith("light.") }
                     val overallSummary = if (appearance.showSummary && lightItems.isNotEmpty()) {
@@ -115,12 +116,12 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         }
                         val sortedItems = section.items.sortedBy { it.position }
                         if (sectionAppearance.layout == WidgetLayout.COVER_LIST || sectionAppearance.layout == WidgetLayout.LIST) {
-                            sortedItems.forEach { item -> sectionViews.addView(R.id.section_rows, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, sectionAppearance.layout == WidgetLayout.COVER_LIST)) }
+                            sortedItems.forEach { item -> sectionViews.addView(R.id.section_rows, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, section.entityGroups, sectionAppearance.layout == WidgetLayout.COVER_LIST)) }
                         } else {
                             sortedItems.chunked(columns).forEach { chunk ->
                                 val rowViews = RemoteViews(context.packageName, R.layout.widget_composite_row)
                                 rowViews.setViewPadding(R.id.composite_row, 0, 0, 0, px(sectionAppearance.verticalGapDp))
-                                chunk.forEach { item -> rowViews.addView(R.id.composite_row, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, false)) }
+                                chunk.forEach { item -> rowViews.addView(R.id.composite_row, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, section.entityGroups, false)) }
                                 repeat(columns - chunk.size) { rowViews.addView(R.id.composite_row, RemoteViews(context.packageName, R.layout.widget_composite_spacer)) }
                                 sectionViews.addView(R.id.section_rows, rowViews)
                             }
@@ -163,6 +164,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             item: CollectionItem,
             states: Map<String, EntityStateEntity>,
             appearance: WidgetAppearance,
+            entityGroups: Map<String, List<String>>,
             cover: Boolean,
         ): RemoteViews {
             val state = states[item.entityId]
@@ -170,13 +172,14 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                 runCatching { app.services.json.parseToJsonElement(it).jsonObject }.getOrDefault(JsonObject(emptyMap()))
             } ?: JsonObject(emptyMap())
             val snapshots = states.mapValues { (_, value) ->
-                StateSnapshot(value.state, runCatching { app.services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())))
+                StateSnapshot(value.state, runCatching { app.services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())), value.lastUpdated, value.stale)
             }
             val model = WidgetPresentation.item(
                 item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance,
                 WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId),
-                WidgetActionReceiver.hasError(item.entityId), state?.stale == true, snapshots,
+                WidgetActionReceiver.hasError(item.entityId), state?.stale == true, snapshots, entityGroups,
             )
+            model.dynamicDiagnostics?.let { Log.d("DynamicState", "entity=${item.entityId} $it") }
             val remote = RemoteViews(context.packageName, if (cover) R.layout.widget_item_cover else R.layout.widget_item_compact_static)
             val density = context.resources.displayMetrics.density
             fun px(dp: Int) = (dp * density).toInt()
@@ -190,7 +193,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             remote.setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
             remote.setInt(R.id.item_icon, "setColorFilter", model.iconColor)
             remote.setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
-            remote.setInt(R.id.item_background, "setColorFilter", model.backgroundColor)
+            remote.setImageViewBitmap(R.id.item_background, WidgetBackgrounds.rounded(model.backgroundColor))
             if (model.textSizeSp > 0) remote.setTextViewTextSize(R.id.item_name, TypedValue.COMPLEX_UNIT_SP, model.textSizeSp.toFloat())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (model.cardHeightDp > 0) remote.setViewLayoutHeight(R.id.item_card, model.cardHeightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)

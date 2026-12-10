@@ -1,20 +1,11 @@
 {
-  "name": "Danieta Home",
-  "visibility": "shared",
-  "type": "composite",
-  "rules": [],
-  "items": [],
-  "appearance": {"theme":"dark","widgetBackground":"#19232F","showTitle":true,"showConnectionIndicator":true,"showRefreshButton":true,"sectionGapDp":8,"showSectionSeparators":true,"separatorColor":"#3A4A59","separatorThicknessDp":1,"widgetPaddingDp":8},
-  "sections": [
+  "name":"Danieta Home", "visibility":"shared", "type":"composite", "rules":[], "items":[],
+  "appearance":{"theme":"dark","widgetBackground":"#19232F","showTitle":true,"showConnectionIndicator":true,"showRefreshButton":true,"sectionGapDp":8,"showSectionSeparators":true,"separatorColor":"#3A4A59","separatorThicknessDp":1,"widgetPaddingDp":8},
+  "sections":[
     {
-      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d101",
-      "name": "Iluminación",
-      "position": 0,
-      "visible": true,
-      "showTitle": true,
-      "rules": [],
-      "appearance": {"layout":"compact-grid","columns":5,"automaticColumns":false,"cardHeightDp":56,"iconSizeDp":24,"textSizeSp":10,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false,"showSummary":true,"activeIconColor":"#FFD36A","inactiveIconColor":"#AAB5C5","activeBackground":"#6B5730","inactiveBackground":"#263442"},
-      "items": [
+      "id":"7d4a06cf-aa20-4b2c-a138-75cb0fb8d101", "name":"Iluminación", "position":0, "visible":true, "showTitle":true, "rules":[],
+      "appearance":{"layout":"compact-grid","columns":5,"automaticColumns":false,"cardHeightDp":56,"iconSizeDp":24,"textSizeSp":10,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false,"showSummary":true,"activeIconColor":"#FFD36A","inactiveIconColor":"#AAB5C5","activeBackground":"#6B5730","inactiveBackground":"#263442"},
+      "items":[
         {"entityId":"light.salon_lampara","position":0,"source":"explicit","overrides":{"name":"Lámpara","visualType":"light","primaryAction":"toggle"}},
         {"entityId":"light.salon_lamparita","position":1,"source":"explicit","overrides":{"name":"Lamparita","visualType":"light","primaryAction":"toggle"}},
         {"entityId":"light.comedor","position":2,"source":"explicit","overrides":{"name":"Comedor","visualType":"light","primaryAction":"toggle"}},
@@ -27,29 +18,32 @@
       ]
     },
     {
-      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d102",
-      "name": "Climatización",
-      "position": 1,
-      "visible": true,
-      "showTitle": true,
-      "rules": [],
-      "appearance": {"layout":"compact-grid","columns":4,"automaticColumns":false,"cardHeightDp":60,"iconSizeDp":26,"textSizeSp":11,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false},
-      "items": [
-        {"entityId":"button.encender_calefaccion","position":0,"source":"explicit","overrides":{"name":"Cal. ON","visualType":"heating","icon":"mdi:radiator","primaryAction":"execute","dynamicState":{"dependencies":["input_select.example_temporada","climate.example_salon","climate.example_dormitorio","input_number.example_calefaccion_on","input_number.example_calefaccion_off"],"rules":[{"id":"fuera-temporada","background":"#00000000","iconColor":"#DC2626","conditions":[{"entities":["input_select.example_temporada"],"checks":[{"attribute":"state","operator":"not-equals","value":"Invierno"}]}]},{"id":"error","match":"any","background":"#E9D5FF","iconColor":"#9333EA","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"temperature","operator":"missing"}]},{"entities":["input_number.example_calefaccion_on","input_number.example_calefaccion_off"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]}]},{"id":"encendida","background":"#DC2626","iconColor":"#FFFFFF","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.example_calefaccion_on"}}]}]},{"id":"apagada","background":"#E0F2FE","iconColor":"#DC2626","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","match":"any","checks":[{"attribute":"state","operator":"equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.example_calefaccion_off"}}]}]},{"id":"parcial","background":"#FECACA","iconColor":"#DC2626","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","checks":[{"attribute":"state","operator":"exists"}]}]}]}}},
+      "id":"7d4a06cf-aa20-4b2c-a138-75cb0fb8d102", "name":"Climatización", "position":1, "visible":true, "showTitle":true, "rules":[],
+      "entityGroups":{"sueloRadiante":["climate.salon_salon","climate.dormitorio_habitacion_principal","climate.despaho_despacho","climate.gonzalo_gonzalo","climate.bano_pasillo_bano_pasillo"]},
+      "appearance":{"layout":"compact-grid","columns":4,"automaticColumns":false,"cardHeightDp":60,"iconSizeDp":26,"textSizeSp":11,"horizontalGapDp":4,"verticalGapDp":4,"showStates":false},
+      "items":[
+        {"entityId":"button.encender_calefaccion","position":0,"source":"explicit","overrides":{"name":"Cal. ON","visualType":"heating","icon":"mdi:radiator","primaryAction":"execute","dynamicState":{"rules":[
+          {"id":"fuera-temporada","background":"#00000000","iconColor":"#DC2626","conditions":[{"entities":["input_select.modo_climatizacion"],"checks":[{"attribute":"state","operator":"equals","value":"Verano"}]}]},
+          {"id":"error","match":"any","background":"#E9D5FF","iconColor":"#9333EA","conditions":[{"entities":["input_select.modo_climatizacion"],"match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]},{"entityGroup":"sueloRadiante","quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]},{"entityGroup":"sueloRadiante","quantifier":"any","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"missing"}]},{"entities":["input_number.suelo_calefaccion_on","input_number.suelo_calefaccion_off"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]}]},
+          {"id":"encendida","background":"#DC2626","iconColor":"#FFFFFF","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.suelo_calefaccion_on"}}]}]},
+          {"id":"apagada","background":"#E0F2FE","iconColor":"#DC2626","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","match":"any","checks":[{"attribute":"state","operator":"equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.suelo_calefaccion_off"}}]}]},
+          {"id":"parcial","background":"#FECACA","iconColor":"#DC2626","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","checks":[{"attribute":"state","operator":"exists"}]}]}
+        ]}}},
         {"entityId":"button.apagar_calefaccion","position":1,"source":"explicit","overrides":{"name":"Cal. OFF","visualType":"heating","icon":"mdi:radiator-off","primaryAction":"execute"}},
-        {"entityId":"button.encender_refrigeracion","position":2,"source":"explicit","overrides":{"name":"Ref. ON","visualType":"cooling","icon":"mdi:snowflake","primaryAction":"execute","dynamicState":{"dependencies":["input_select.example_temporada","climate.example_salon","climate.example_dormitorio","input_number.example_refrigeracion_on","input_number.example_refrigeracion_off"],"rules":[{"id":"fuera-temporada","background":"#00000000","iconColor":"#2563EB","conditions":[{"entities":["input_select.example_temporada"],"checks":[{"attribute":"state","operator":"not-equals","value":"Verano"}]}]},{"id":"error","match":"any","background":"#E9D5FF","iconColor":"#9333EA","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"temperature","operator":"missing"}]},{"entities":["input_number.example_refrigeracion_on","input_number.example_refrigeracion_off"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]}]},{"id":"encendida","background":"#2563EB","iconColor":"#FFFFFF","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.example_refrigeracion_on"}}]}]},{"id":"apagada","background":"#FEE2E2","iconColor":"#2563EB","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","match":"any","checks":[{"attribute":"state","operator":"equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.example_refrigeracion_off"}}]}]},{"id":"parcial","background":"#BFDBFE","iconColor":"#2563EB","conditions":[{"entities":["climate.example_salon","climate.example_dormitorio"],"quantifier":"all","checks":[{"attribute":"state","operator":"exists"}]}]}]}}},
+        {"entityId":"button.encender_refrigeracion","position":2,"source":"explicit","overrides":{"name":"Ref. ON","visualType":"cooling","icon":"mdi:snowflake","primaryAction":"execute","dynamicState":{"rules":[
+          {"id":"fuera-temporada","background":"#00000000","iconColor":"#2563EB","conditions":[{"entities":["input_select.modo_climatizacion"],"checks":[{"attribute":"state","operator":"equals","value":"Invierno"}]}]},
+          {"id":"error","match":"any","background":"#E9D5FF","iconColor":"#9333EA","conditions":[{"entities":["input_select.modo_climatizacion"],"match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]},{"entityGroup":"sueloRadiante","quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]},{"entityGroup":"sueloRadiante","quantifier":"any","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"missing"}]},{"entities":["input_number.suelo_refrigeracion_on","input_number.suelo_refrigeracion_off"],"quantifier":"any","match":"any","checks":[{"attribute":"state","operator":"in","values":["unavailable","unknown"]},{"attribute":"state","operator":"missing"}]}]},
+          {"id":"encendida","background":"#2563EB","iconColor":"#FFFFFF","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","match":"all","checks":[{"attribute":"state","operator":"not-equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.suelo_refrigeracion_on"}}]}]},
+          {"id":"apagada","background":"#FEE2E2","iconColor":"#2563EB","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","match":"any","checks":[{"attribute":"state","operator":"equals","value":"off"},{"attribute":"temperature","operator":"equals","valueFrom":{"entityId":"input_number.suelo_refrigeracion_off"}}]}]},
+          {"id":"parcial","background":"#BFDBFE","iconColor":"#2563EB","conditions":[{"entityGroup":"sueloRadiante","quantifier":"all","checks":[{"attribute":"state","operator":"exists"}]}]}
+        ]}}},
         {"entityId":"button.apagar_refrigeracion","position":3,"source":"explicit","overrides":{"name":"Ref. OFF","visualType":"cooling","icon":"mdi:snowflake-off","primaryAction":"execute"}}
       ]
     },
     {
-      "id": "7d4a06cf-aa20-4b2c-a138-75cb0fb8d103",
-      "name": "Toldos",
-      "position": 2,
-      "visible": true,
-      "showTitle": true,
-      "rules": [],
-      "appearance": {"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"progressBarHeightDp":5,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]},
-      "items": [
+      "id":"7d4a06cf-aa20-4b2c-a138-75cb0fb8d103", "name":"Toldos", "position":2, "visible":true, "showTitle":true, "rules":[],
+      "appearance":{"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]},
+      "items":[
         {"entityId":"cover.salon_awning_0001","position":0,"source":"explicit","overrides":{"name":"Salón","visualType":"awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true}},
         {"entityId":"cover.dormitorio_awning_0002","position":1,"source":"explicit","overrides":{"name":"Dormitorio","visualType":"awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true}}
       ]

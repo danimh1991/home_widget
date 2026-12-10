@@ -30,9 +30,13 @@ Los iconos aceptan nombres `mdi:*`. Android resuelve primero icono de estado, ic
 
 ## Estados visuales dinámicos
 
-`dynamicState` es opcional; si no existe, la entidad conserva exactamente el comportamiento anterior. Contiene `dependencies` (entidades que deben leerse además de la entidad representada) y `rules`. Las reglas se evalúan en orden y se aplican los colores `background` e `iconColor` de la primera coincidencia.
+`dynamicState` es opcional; si no existe, la entidad conserva exactamente el comportamiento anterior. Contiene `dependencies` opcionales y `rules`. Android deriva automáticamente las dependencias de `entities`, grupos y `valueFrom`, y une las declaradas explícitamente. Las reglas se evalúan en orden y se aplican los colores `background` e `iconColor` de la primera coincidencia.
 
-Cada regla combina sus `conditions` con `match: "all"` (predeterminado) o `"any"`. Una condición incluye `entities`, `quantifier` (`all`/`any`) y uno o más `checks`, combinados también con `match`. Un check puede leer `state` o cualquier atributo y admite `equals`, `not-equals`, `in`, `not-in`, `exists` y `missing`. El valor esperado se expresa con `value`, `values` o `valueFrom: {"entityId":"…","attribute":"state"}`. Omitir `attribute` equivale a leer el estado principal.
+Cada regla combina sus `conditions` con `match: "all"` (predeterminado) o `"any"`. Una condición selecciona `entities`, `entityGroup`, `entityGroups` o una combinación de ellos; `quantifier` (`all`/`any`) combina entidades y `match` combina los checks **dentro de cada entidad**. Por tanto, con `quantifier: "all"` y `match: "any"`, cada entidad debe cumplir al menos un check, pero pueden cumplir checks distintos. Un check puede leer `state` o cualquier atributo y admite `equals`, `not-equals`, `in`, `not-in`, `exists` y `missing`. El valor esperado se expresa con `value`, `values` o `valueFrom: {"entityId":"…","attribute":"state"}`. Omitir `attribute` equivale al estado principal. Las comparaciones numéricas normalizan `8`, `8.0` y `"8.0"`.
+
+`entityGroups` puede declararse en la colección o en una sección compuesta, por ejemplo `{"sueloRadiante":["climate.salon_salon", "climate.dormitorio_habitacion_principal"]}`. Un grupo inexistente o vacío invalida la importación en el Worker y, como protección adicional, nunca coincide en Android. Los grupos heredados se pueden reutilizar en varios elementos sin repetir listas.
+
+Los colores dinámicos admiten exclusivamente `#RRGGBB` y `#RRGGBBAA`. Android materializa el ARGB final sin filtros ni mezcla implícita: `#RRGGBB` es opaco y `#00000000` es totalmente transparente.
 
 Esto permite mantener la prioridad temporada → error → configuración correcta → apagada → parcial y obtener las consignas desde `input_number`, sensores u otras entidades, sin codificar temperaturas en Android. Para consignas distintas por termostato se crean condiciones separadas, cada una con su propio `valueFrom`. Véase `docs/examples/climatizacion.json`.
 
@@ -40,7 +44,11 @@ Esto permite mantener la prioridad temporada → error → configuración correc
 
 En `cover-list`, `positionValue` muestra el porcentaje confirmado por Home Assistant y es pulsable cuando `positionEditable` no es `false`, existe `current_position` y `supported_features` incluye `SET_POSITION` (bit 4). El diálogo solo acepta enteros de 0 a 100 y llama a `cover.set_cover_position`. Cancelar o introducir un valor inválido no ejecuta servicios. No se inventa `0 %` cuando falta la posición y no se actualiza de forma optimista.
 
-La barra grande queda oculta por defecto. Puede conservarse una línea informativa incluyendo explícitamente `positionBar` en `components`; el porcentaje sigue siendo la fuente funcional. Los valores predeterminados son `positionEditable: true`, `iconColor: #14B8A6` e `iconBackground: #00000000` para cubiertas compatibles.
+La barra grande queda oculta por defecto. Puede conservarse una línea informativa incluyendo explícitamente `positionBar` en `components`; el porcentaje sigue siendo la fuente funcional. Los valores predeterminados son `positionEditable: true`, `iconColor: #14B8A6` e `iconBackground: #00000000` para cubiertas compatibles. El diálogo muestra nombre, posición confirmada, campo destacado, accesos 0/50/100 y validación en línea.
+
+## Diagnóstico dinámico
+
+La pantalla principal de Android ofrece **Copiar diagnóstico dinámico**. El JSON copiado incluye reglas y orden, grupo resuelto, dependencias, estados y atributos usados, antigüedad, resultados por check/entidad/condición, regla elegida y colores finales. Los mismos datos se escriben en Logcat con la etiqueta `DynamicState`. Nunca se incluyen URL, credenciales ni tokens.
 
 ## Tipos visuales
 
@@ -56,7 +64,7 @@ Para crear, se omiten `id` y `revision`. Para editar deben conservarse ambos; el
 
 ## Ejemplos
 
-Los JSON importables están en `docs/examples/`. `lighting.json` usa las nueve entidades verificadas facilitadas para esta vivienda. Los identificadores que empiezan por `example_` en los demás archivos son marcadores deliberados y deben sustituirse por entidades del inventario real antes de importar.
+Los JSON importables están en `docs/examples/`. `danieta-home-self-contained.json` es la configuración completa definitiva para esta vivienda; conserva las nueve luces, los cuatro botones de climatización y los dos toldos reales. Tras actualizar Android, reimporte ese archivo para aplicar grupos y reglas nuevos.
 
 ## Restricciones verificadas de RemoteViews
 

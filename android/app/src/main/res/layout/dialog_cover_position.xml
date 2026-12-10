@@ -1,0 +1,35 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/dialog_cover_background"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/dialog_cover_icon">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@drawable/ic_blinds" android:tint="#FF14B8A6" android:contentDescription="" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Posición del toldo" android:textColor="#FFFFFFFF" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/cover_current" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FF9FB2C5" android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Nueva posición" android:textColor="#FFD5E0EA" android:textSize="13sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:layout_marginTop="8dp" android:background="@drawable/dialog_cover_input" android:gravity="center" android:orientation="horizontal">
+        <EditText android:id="@+id/cover_position_input" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:gravity="end|center_vertical" android:inputType="number" android:maxLength="3" android:selectAllOnFocus="true" android:singleLine="true" android:textColor="#FFFFFFFF" android:textColorHint="#FF708397" android:textSize="32sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="%" android:textColor="#FF14B8A6" android:textSize="24sp" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:id="@+id/cover_error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#FFFF9A9A" android:textSize="12sp" android:visibility="gone" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="14dp" android:orientation="horizontal">
+        <Button android:id="@+id/cover_preset_closed" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/dialog_preset_button" android:backgroundTint="@null" android:text="0 %" android:textAllCaps="false" android:textColor="#FFD5E0EA" />
+        <Button android:id="@+id/cover_preset_half" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="8dp" android:background="@drawable/dialog_preset_button" android:backgroundTint="@null" android:text="50 %" android:textAllCaps="false" android:textColor="#FFD5E0EA" />
+        <Button android:id="@+id/cover_preset_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/dialog_preset_button" android:backgroundTint="@null" android:text="100 %" android:textAllCaps="false" android:textColor="#FFD5E0EA" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="22dp" android:orientation="horizontal">
+        <Button android:id="@+id/cover_cancel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/dialog_secondary_button" android:backgroundTint="@null" android:text="Cancelar" android:textAllCaps="false" android:textColor="#FFD5E0EA" android:textStyle="bold" />
+        <Button android:id="@+id/cover_accept" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="10dp" android:background="@drawable/dialog_primary_button" android:backgroundTint="@null" android:text="Aplicar" android:textAllCaps="false" android:textColor="#FF062E2A" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

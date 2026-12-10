@@ -81,6 +81,8 @@ data class ItemPresentation(
     val supportsSetPosition: Boolean = false,
     val positionEditable: Boolean = false,
     val iconBackgroundColor: Int = 0x00000000,
+    val dynamicRuleId: String? = null,
+    val dynamicDiagnostics: String? = null,
 )
 
 object WidgetPresentation {
@@ -164,6 +166,7 @@ object WidgetPresentation {
         error: Boolean = false,
         stale: Boolean = false,
         dependencyStates: Map<String, StateSnapshot> = emptyMap(),
+        entityGroups: Map<String, List<String>> = emptyMap(),
     ): ItemPresentation {
         val o = item.overrides
         val domain = item.entityId.substringBefore('.')
@@ -176,7 +179,8 @@ object WidgetPresentation {
         val action = o.string("primaryAction").asAction().takeUnless { it == PrimaryAction.AUTO } ?: automaticAction(domain)
         val stateText = localizedState(state, rawState)
         val secondary = if (o.string("secondaryInformation") == "none") null else o.string("unit") ?: secondaryText(visualType, attributes)
-        val dynamic = DynamicStateEvaluator.evaluate(o, dependencyStates)
+        val dynamicEvaluation = DynamicStateEvaluator.evaluateDetailed(o, dependencyStates, entityGroups)
+        val dynamic = dynamicEvaluation?.visual
         val defaultBackground = o.color(if (state == VisualState.ON) "activeBackground" else "inactiveBackground", when (state) {
             VisualState.ON -> appearance.activeBackground
             VisualState.ERROR -> appearance.errorBackground
@@ -215,6 +219,8 @@ object WidgetPresentation {
             supportsSetPosition = supportsSetPosition,
             positionEditable = supportsSetPosition && (o.bool("positionEditable") ?: true),
             iconBackgroundColor = o.color("iconBackground", 0x00000000),
+            dynamicRuleId = dynamic?.id,
+            dynamicDiagnostics = dynamicEvaluation?.diagnostics?.toString(),
         )
     }
 
@@ -305,7 +311,8 @@ private fun Map<String, JsonElement>.stringSet(key: String) = (get(key) as? Json
 private fun Map<String, JsonElement>.color(key: String, fallback: Int): Int = string(key)?.let(::parseColor) ?: fallback
 private fun parseColor(value: String): Int? = runCatching {
     val clean = value.removePrefix("#")
-    (if (clean.length == 6) "ff$clean" else clean).toLong(16).toInt()
+    require(clean.length == 6 || clean.length == 8)
+    (if (clean.length == 6) "ff$clean" else clean.takeLast(2) + clean.take(6)).toLong(16).toInt()
 }.getOrNull()
 private fun String?.asLayout() = runCatching { WidgetLayout.valueOf(this.orEmpty().replace('-', '_').uppercase()) }.getOrDefault(WidgetLayout.AUTO)
 private fun String?.asVisualType() = runCatching { VisualType.valueOf(this.orEmpty().replace('-', '_').uppercase()) }.getOrDefault(VisualType.AUTO)

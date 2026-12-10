@@ -63,6 +63,22 @@ describe('collection validation', () => {
     expect(value.items[1]?.overrides.positionEditable).toBe(true);
   });
 
+  it('resolves reusable entity groups and rejects missing or empty groups', () => {
+    const base = {
+      name: 'Clima', entityGroups: { zones: ['climate.one', 'climate.two'] }, items: [{
+        entityId: 'button.clima', position: 0, overrides: { dynamicState: { rules: [{
+          id: 'ok', background: '#00000000', iconColor: '#ffffff', conditions: [{
+            entityGroup: 'zones', entities: ['climate.extra'], quantifier: 'all', match: 'any',
+            checks: [{ attribute: 'state', operator: 'equals', value: 'off' }],
+          }],
+        }] } },
+      }],
+    };
+    expect(collectionInput.parse(base).entityGroups.zones).toHaveLength(2);
+    expect(() => collectionInput.parse({ ...base, entityGroups: {} })).toThrow(/Grupo inexistente/);
+    expect(() => collectionInput.parse({ ...base, entityGroups: { zones: [] } })).toThrow();
+  });
+
   it('accepts independently configured referenced and embedded sections', () => {
     const value = collectionInput.parse({
       name: 'Danieta Home', type: 'composite', rules: [], items: [], appearance: {},

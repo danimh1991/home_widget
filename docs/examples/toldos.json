@@ -2,8 +2,7 @@
   "name":"Toldos", "visibility":"shared", "rules":[],
   "items":[
     {"entityId":"cover.salon_awning_0001","position":0,"source":"explicit","overrides":{"name":"Salón","visualType":"awning","icon":"mdi:awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]}},
-    {"entityId":"cover.dormitorio_awning_0001","position":1,"source":"explicit","overrides":{"name":"Dormitorio","visualType":"awning","icon":"mdi:awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]}},
-    {"entityId":"cover.cocina_awning_0001","position":2,"source":"explicit","overrides":{"name":"Cocina","visualType":"awning","icon":"mdi:awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]}}
+    {"entityId":"cover.dormitorio_awning_0002","position":1,"source":"explicit","overrides":{"name":"Dormitorio","visualType":"awning","icon":"mdi:awning","iconColor":"#14B8A6","iconBackground":"#00000000","positionEditable":true,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]}}
   ],
   "appearance":{"layout":"cover-list","columns":1,"automaticColumns":false,"theme":"dark","cardHeightDp":72,"iconSizeDp":28,"textSizeSp":13,"secondaryButtonSizeDp":40,"verticalGapDp":6,"itemPaddingDp":8,"showTitle":true,"showNames":true,"showStates":false,"showSecondaryValues":false,"widgetBackground":"#19232F","inactiveBackground":"#263442"}
 }

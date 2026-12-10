@@ -18,6 +18,7 @@ data class ResolvedWidgetSection(
     val showTitle: Boolean,
     val items: List<CollectionItem>,
     val appearance: Map<String, JsonElement>,
+    val entityGroups: Map<String, List<String>>,
     val missingReference: String? = null,
 )
 
@@ -29,7 +30,7 @@ object CompositeCollectionResolver {
     ): List<ResolvedWidgetSection> {
         val localSections = local["sections"] as? JsonObject ?: JsonObject(emptyMap())
         return root.sections.flatMap { section ->
-            resolveSection(section, collections, localSections[section.id] as? JsonObject, setOf(root.id))
+            resolveSection(section.copy(entityGroups = root.entityGroups + section.entityGroups), collections, localSections[section.id] as? JsonObject, setOf(root.id))
         }.filter { it.visible }.sortedBy { it.position }
     }
 
@@ -47,14 +48,14 @@ object CompositeCollectionResolver {
         val referenceId = section.collectionId
         if (referenceId == null) return listOf(ResolvedWidgetSection(
             section.id, title, position, visible, showTitle, section.items,
-            section.appearance + localAppearance,
+            section.appearance + localAppearance, section.entityGroups,
         ))
         if (referenceId in path) return listOf(ResolvedWidgetSection(
-            section.id, title, position, visible, showTitle, emptyList(), section.appearance + localAppearance,
+            section.id, title, position, visible, showTitle, emptyList(), section.appearance + localAppearance, section.entityGroups,
             "Referencia circular",
         ))
         val referenced = collections[referenceId] ?: return listOf(ResolvedWidgetSection(
-            section.id, title, position, visible, showTitle, emptyList(), section.appearance + localAppearance,
+            section.id, title, position, visible, showTitle, emptyList(), section.appearance + localAppearance, section.entityGroups,
             "Colección referenciada no disponible",
         ))
         if (referenced.type == "composite") {
@@ -64,6 +65,7 @@ object CompositeCollectionResolver {
                     name = if (referenced.sections.size == 1) title else nested.name,
                     position = position * 100 + index,
                     appearance = referenced.appearance + nested.appearance + section.appearance + localAppearance,
+                    entityGroups = referenced.entityGroups + nested.entityGroups + section.entityGroups,
                 )
                 resolveSection(inherited, collections, null, path + referenceId)
             }
@@ -71,6 +73,7 @@ object CompositeCollectionResolver {
         return listOf(ResolvedWidgetSection(
             section.id, title.ifBlank { referenced.name }, position, visible, showTitle,
             referenced.items, referenced.appearance + section.appearance + localAppearance,
+            referenced.entityGroups + section.entityGroups,
         ))
     }
 }

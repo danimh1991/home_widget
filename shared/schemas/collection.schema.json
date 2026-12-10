@@ -14,6 +14,7 @@
     "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}, "maxItems": 100},
     "items": {"type": "array", "items": {"$ref": "#/$defs/item"}, "maxItems": 500},
     "appearance": {"$ref": "#/$defs/appearance"},
+    "entityGroups": {"$ref":"#/$defs/entityGroups"},
     "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}, "maxItems": 24, "default": []}
   },
   "$defs": {
@@ -24,10 +25,12 @@
     "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"},
     "icon": {"type": "string", "pattern": "^mdi:[a-z0-9-]+$", "maxLength": 80},
     "entityId": {"type":"string","pattern":"^[a-z0-9_]+\\.[a-z0-9_]+$"},
+    "entityGroupName": {"type":"string","pattern":"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"},
+    "entityGroups": {"type":"object","propertyNames":{"$ref":"#/$defs/entityGroupName"},"additionalProperties":{"type":"array","items":{"$ref":"#/$defs/entityId"},"minItems":1,"maxItems":200,"uniqueItems":true},"default":{}},
     "dynamicValue": {"type":["string","number","boolean"]},
     "dynamicValueFrom": {"type":"object","required":["entityId"],"properties":{"entityId":{"$ref":"#/$defs/entityId"},"attribute":{"type":"string","minLength":1,"maxLength":80}},"additionalProperties":false},
     "dynamicCheck": {"type":"object","required":["operator"],"properties":{"attribute":{"type":"string","minLength":1,"maxLength":80},"operator":{"enum":["equals","not-equals","in","not-in","exists","missing"]},"value":{"$ref":"#/$defs/dynamicValue"},"values":{"type":"array","items":{"$ref":"#/$defs/dynamicValue"},"minItems":1,"maxItems":20},"valueFrom":{"$ref":"#/$defs/dynamicValueFrom"}},"additionalProperties":false},
-    "dynamicCondition": {"type":"object","required":["entities","checks"],"properties":{"entities":{"type":"array","items":{"$ref":"#/$defs/entityId"},"minItems":1,"maxItems":100},"quantifier":{"enum":["all","any"],"default":"all"},"match":{"enum":["all","any"],"default":"all"},"checks":{"type":"array","items":{"$ref":"#/$defs/dynamicCheck"},"minItems":1,"maxItems":20}},"additionalProperties":false},
+    "dynamicCondition": {"type":"object","required":["checks"],"anyOf":[{"required":["entities"],"properties":{"entities":{"minItems":1}}},{"required":["entityGroup"]},{"required":["entityGroups"],"properties":{"entityGroups":{"minItems":1}}}],"properties":{"entities":{"type":"array","items":{"$ref":"#/$defs/entityId"},"maxItems":100,"default":[]},"entityGroup":{"$ref":"#/$defs/entityGroupName"},"entityGroups":{"type":"array","items":{"$ref":"#/$defs/entityGroupName"},"maxItems":20,"uniqueItems":true},"quantifier":{"enum":["all","any"],"default":"all"},"match":{"enum":["all","any"],"default":"all"},"checks":{"type":"array","items":{"$ref":"#/$defs/dynamicCheck"},"minItems":1,"maxItems":20}},"additionalProperties":false},
     "dynamicState": {"type":"object","required":["rules"],"properties":{"dependencies":{"type":"array","items":{"$ref":"#/$defs/entityId"},"maxItems":200,"default":[]},"rules":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","required":["id","conditions","background","iconColor"],"properties":{"id":{"type":"string","minLength":1,"maxLength":80},"match":{"enum":["all","any"],"default":"all"},"conditions":{"type":"array","items":{"$ref":"#/$defs/dynamicCondition"},"minItems":1,"maxItems":20},"background":{"$ref":"#/$defs/color"},"iconColor":{"$ref":"#/$defs/color"}},"additionalProperties":false}}},"additionalProperties":false},
     "appearance": {
       "type": "object",
@@ -85,7 +88,7 @@
             "id": {"type":"string","format":"uuid"}, "name": {"type":"string","minLength":1,"maxLength":80},
             "position": {"type":"integer","minimum":0}, "visible": {"type":"boolean","default":true},
             "showTitle": {"type":"boolean"}, "icon": {"$ref":"#/$defs/icon"},
-            "collectionId": {"type":"string","format":"uuid"}, "appearance": {"$ref":"#/$defs/appearance"}
+            "collectionId": {"type":"string","format":"uuid"}, "appearance": {"$ref":"#/$defs/appearance"}, "entityGroups":{"$ref":"#/$defs/entityGroups"}
           },
           "additionalProperties": false
         },
@@ -98,7 +101,7 @@
             "showTitle": {"type":"boolean"}, "icon": {"$ref":"#/$defs/icon"},
             "rules": {"type":"array","items":{"$ref":"#/$defs/rule"},"maxItems":100},
             "items": {"type":"array","items":{"$ref":"#/$defs/item"},"maxItems":500},
-            "appearance": {"$ref":"#/$defs/appearance"}
+            "appearance": {"$ref":"#/$defs/appearance"}, "entityGroups":{"$ref":"#/$defs/entityGroups"}
           },
           "additionalProperties": false
         }

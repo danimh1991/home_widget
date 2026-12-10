@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.View
 import android.os.Build
 import android.util.TypedValue
+import android.util.Log
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.danieta.homewidgets.DanietaApplication
@@ -29,6 +30,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
         private var appearance = WidgetAppearance()
         private var collectionId = "unknown"
         private var stateSnapshots: Map<String, StateSnapshot> = emptyMap()
+        private var entityGroups: Map<String, List<String>> = emptyMap()
         override fun onCreate() = Unit
         override fun onDataSetChanged() { runBlocking {
             val services = (application as DanietaApplication).services
@@ -46,12 +48,13 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             val sourceItems = source?.items ?: document.items
             val sourceAppearance = source?.appearance ?: document.appearance
             val sourceName = source?.name ?: collection.name
+            entityGroups = source?.entityGroups ?: document.entityGroups
             appearance = WidgetPresentation.resolvedLayout(WidgetPresentation.appearance(sourceAppearance, if (source == null) local else emptyMap()), sourceItems, sourceName)
             val sorted = sourceItems.sortedBy { it.position }
-            val dependencyIds = sorted.flatMap { DynamicStateEvaluator.dependencies(it.overrides) }
+            val dependencyIds = sorted.flatMap { DynamicStateEvaluator.dependencies(it.overrides, entityGroups) }
             val states = services.database.dao().states((sorted.map { it.entityId } + dependencyIds).distinct()).associateBy { it.entityId }
             stateSnapshots = states.mapValues { (_, value) ->
-                StateSnapshot(value.state, runCatching { services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())))
+                StateSnapshot(value.state, runCatching { services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())), value.lastUpdated, value.stale)
             }
             items = sorted.map { Row(it, states[it.entityId]) }
         } }
@@ -61,7 +64,8 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             val (item, state) = items[position]
             val services = (application as DanietaApplication).services
             val attributes = state?.attributesJson?.let { runCatching { services.json.parseToJsonElement(it).jsonObject }.getOrDefault(JsonObject(emptyMap())) } ?: JsonObject(emptyMap())
-            val model = WidgetPresentation.item(item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance, WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId), WidgetActionReceiver.hasError(item.entityId), state?.stale == true, stateSnapshots)
+            val model = WidgetPresentation.item(item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance, WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId), WidgetActionReceiver.hasError(item.entityId), state?.stale == true, stateSnapshots, entityGroups)
+            model.dynamicDiagnostics?.let { Log.d("DynamicState", "entity=${item.entityId} $it") }
             val layout = when (appearance.layout) {
                 WidgetLayout.LIST -> R.layout.widget_item_list
                 WidgetLayout.COVER_LIST -> R.layout.widget_item_cover
@@ -83,7 +87,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                 setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
                 setInt(R.id.item_icon, "setColorFilter", model.iconColor)
                 setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
-                setInt(R.id.item_background, "setColorFilter", model.backgroundColor)
+                setImageViewBitmap(R.id.item_background, WidgetBackgrounds.rounded(model.backgroundColor))
                 setInt(R.id.item_icon, "setAlpha", if (model.state == VisualState.STALE) 160 else 255)
                 setViewVisibility(R.id.item_icon, if (model.showIcon && (model.components.isEmpty() || "icon" in model.components)) View.VISIBLE else View.GONE)
                 if (model.textSizeSp > 0) setTextViewTextSize(R.id.item_name, TypedValue.COMPLEX_UNIT_SP, model.textSizeSp.toFloat())

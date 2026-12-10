@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.11
+
+- Corrige la aplicación exacta de colores dinámicos, incluida la transparencia real, sin atenuación del fondo base.
+- Hace genérico el evaluador, añade grupos reutilizables, dependencias automáticas, comparación numérica normalizada y diagnóstico copiable.
+- Corrige el estado apagado por termostato para que equipos distintos puedan cumplir checks distintos y un equipo `off` sin temperatura no sea error.
+- Renueva el diálogo de posición de toldos con diseño Danieta, posición actual, presets 0/50/100 y validación en línea.
+- Incluye la configuración definitiva de Danieta Home con las cinco zonas reales de suelo radiante y los dos toldos actuales.
+
 ## 1.0.10
 
 - Añade indicadores de climatización declarativos, con reglas prioritarias y referencias a estados o atributos de Home Assistant.
