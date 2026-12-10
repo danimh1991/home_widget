@@ -6,6 +6,7 @@ import android.content.Intent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import com.danieta.homewidgets.DanietaApplication
+import com.danieta.homewidgets.network.ApiException
 import com.danieta.homewidgets.sync.SyncWorker
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -14,9 +15,26 @@ import java.util.concurrent.ConcurrentHashMap
 
 class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val entityId = intent.getStringExtra(EXTRA_ENTITY_ID) ?: return
-        val previous = recent.put(entityId, System.currentTimeMillis()) ?: 0
-        if (System.currentTimeMillis() - previous < 700) return
+        val identity = WidgetActionIdentity.from(intent)
+        if (identity == null) {
+            Log.w(TAG, "Pulsación descartada: identidad de acción ausente o inválida")
+            return
+        }
+        val entityId = identity.entityId
+        Log.d(TAG, "Recibida widget=${identity.appWidgetId} collection=${identity.collectionId} section=${identity.sectionId} item=${identity.itemId} entity=$entityId requested=${identity.operation}")
+        if (identity.operation == PrimaryAction.SET_POSITION) {
+            context.startActivity(Intent(context, CoverPositionActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                identity.applyTo(this)
+            })
+            return
+        }
+        val now = System.currentTimeMillis()
+        val previous = recent.put(identity.key, now) ?: 0
+        if (now - previous < 700) {
+            Log.d(TAG, "Pulsación duplicada descartada widget=${identity.appWidgetId} collection=${identity.collectionId} section=${identity.sectionId} item=${identity.itemId} entity=$entityId requested=${identity.operation}")
+            return
+        }
         val pending = goAsync(); val app = context.applicationContext as DanietaApplication
         processing[entityId] = System.currentTimeMillis()
         val manager = AppWidgetManager.getInstance(context)
@@ -25,15 +43,17 @@ class WidgetActionReceiver : BroadcastReceiver() {
         app.services.scope.launch {
             runCatching {
                 val state = intent.getStringExtra(EXTRA_STATE) ?: "unknown"
-                val requested = intent.getStringExtra(EXTRA_ACTION)?.let { runCatching { PrimaryAction.valueOf(it) }.getOrNull() } ?: PrimaryAction.AUTO
+                val requested = identity.operation
                 val action = ActionResolver.resolve(entityId, state, requested)
-                app.services.haApi.callService(
+                Log.d(TAG, "Ejecutando widget=${identity.appWidgetId} collection=${identity.collectionId} section=${identity.sectionId} item=${identity.itemId} entity=$entityId requested=$requested domain=${action.domain} service=${action.service}")
+                val status = app.services.haApi.callService(
                     requireNotNull(app.services.preferences.haUrl()),
                     app.services.auth.homeAssistantAccessToken(),
                     action.domain,
                     action.service,
                     entityId,
                 )
+                Log.i(TAG, "Resultado Home Assistant=success httpStatus=$status widget=${identity.appWidgetId} collection=${identity.collectionId} section=${identity.sectionId} item=${identity.itemId} entity=$entityId requested=$requested domain=${action.domain} service=${action.service}")
                 SyncWorker.now(context, "action_confirmation")
             }.onSuccess {
                 if (entityId.substringBefore('.') in setOf("button", "input_button", "script", "scene", "automation")) {
@@ -50,7 +70,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 processing.remove(entityId)
                 successes.remove(entityId)
                 failures[entityId] = System.currentTimeMillis()
-                Log.e("WidgetAction", "No se pudo ejecutar la acción de $entityId", error)
+                val result = if (error is ApiException) "httpStatus=${error.status}" else "error=${error.javaClass.simpleName}"
+                Log.e(TAG, "Resultado Home Assistant=failure $result widget=${identity.appWidgetId} collection=${identity.collectionId} section=${identity.sectionId} item=${identity.itemId} entity=$entityId requested=${identity.operation}", error)
                 refreshWidgets(context)
             }.also { pending.finish() }
         }
@@ -58,6 +79,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_WIDGET_CONTROL = "com.danieta.homewidgets.action.WIDGET_CONTROL"
         const val EXTRA_ENTITY_ID = "entity_id"; const val EXTRA_STATE = "state"; const val EXTRA_ACTION = "action"
+        private const val TAG = "WidgetAction"
         private val recent = ConcurrentHashMap<String, Long>()
         private val processing = ConcurrentHashMap<String, Long>()
         private val successes = ConcurrentHashMap<String, Long>()

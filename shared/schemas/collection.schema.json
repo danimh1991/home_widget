@@ -23,6 +23,12 @@
     "component": {"enum": ["icon", "name", "state", "value", "unit", "secondaryValue", "positionValue", "positionBar", "toggleButton", "pressButton", "openButton", "stopButton", "closeButton", "syncIndicator", "availabilityIndicator"]},
     "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"},
     "icon": {"type": "string", "pattern": "^mdi:[a-z0-9-]+$", "maxLength": 80},
+    "entityId": {"type":"string","pattern":"^[a-z0-9_]+\\.[a-z0-9_]+$"},
+    "dynamicValue": {"type":["string","number","boolean"]},
+    "dynamicValueFrom": {"type":"object","required":["entityId"],"properties":{"entityId":{"$ref":"#/$defs/entityId"},"attribute":{"type":"string","minLength":1,"maxLength":80}},"additionalProperties":false},
+    "dynamicCheck": {"type":"object","required":["operator"],"properties":{"attribute":{"type":"string","minLength":1,"maxLength":80},"operator":{"enum":["equals","not-equals","in","not-in","exists","missing"]},"value":{"$ref":"#/$defs/dynamicValue"},"values":{"type":"array","items":{"$ref":"#/$defs/dynamicValue"},"minItems":1,"maxItems":20},"valueFrom":{"$ref":"#/$defs/dynamicValueFrom"}},"additionalProperties":false},
+    "dynamicCondition": {"type":"object","required":["entities","checks"],"properties":{"entities":{"type":"array","items":{"$ref":"#/$defs/entityId"},"minItems":1,"maxItems":100},"quantifier":{"enum":["all","any"],"default":"all"},"match":{"enum":["all","any"],"default":"all"},"checks":{"type":"array","items":{"$ref":"#/$defs/dynamicCheck"},"minItems":1,"maxItems":20}},"additionalProperties":false},
+    "dynamicState": {"type":"object","required":["rules"],"properties":{"dependencies":{"type":"array","items":{"$ref":"#/$defs/entityId"},"maxItems":200,"default":[]},"rules":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","required":["id","conditions","background","iconColor"],"properties":{"id":{"type":"string","minLength":1,"maxLength":80},"match":{"enum":["all","any"],"default":"all"},"conditions":{"type":"array","items":{"$ref":"#/$defs/dynamicCondition"},"minItems":1,"maxItems":20},"background":{"$ref":"#/$defs/color"},"iconColor":{"$ref":"#/$defs/color"}},"additionalProperties":false}}},"additionalProperties":false},
     "appearance": {
       "type": "object",
       "properties": {
@@ -52,6 +58,7 @@
         "name": {"type": "string", "minLength": 1, "maxLength": 80}, "visualType": {"$ref": "#/$defs/visualType"},
         "icon": {"$ref": "#/$defs/icon"}, "activeIcon": {"$ref": "#/$defs/icon"}, "inactiveIcon": {"$ref": "#/$defs/icon"}, "errorIcon": {"$ref": "#/$defs/icon"},
         "activeColor": {"$ref": "#/$defs/color"}, "inactiveColor": {"$ref": "#/$defs/color"}, "activeBackground": {"$ref": "#/$defs/color"}, "inactiveBackground": {"$ref": "#/$defs/color"},
+        "iconColor":{"$ref":"#/$defs/color"}, "iconBackground":{"$ref":"#/$defs/color"}, "positionEditable":{"type":"boolean","default":true}, "dynamicState":{"$ref":"#/$defs/dynamicState"},
         "showName": {"type": "boolean"}, "showState": {"type": "boolean"}, "showIcon": {"type":"boolean"}, "primaryAction": {"$ref": "#/$defs/action"},
         "iconSizeDp": {"type":"integer","minimum":18,"maximum":64}, "textSizeSp": {"type":"integer","minimum":9,"maximum":24}, "cardHeightDp": {"type":"integer","minimum":48,"maximum":180},
         "components": {"type":"array","items":{"$ref":"#/$defs/component"},"uniqueItems":true},

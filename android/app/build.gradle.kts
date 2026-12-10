@@ -22,8 +22,8 @@ android {
         applicationId = "com.danieta.homewidgets"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 11
+        versionName = "1.0.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PROTOCOL_VERSION", "\"1.0\"")
     }

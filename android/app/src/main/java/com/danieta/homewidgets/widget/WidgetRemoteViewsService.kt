@@ -27,10 +27,13 @@ class WidgetRemoteViewsService : RemoteViewsService() {
     private inner class Factory(private val widgetId: Int, private val sectionId: String?) : RemoteViewsFactory {
         private var items: List<Row> = emptyList()
         private var appearance = WidgetAppearance()
+        private var collectionId = "unknown"
+        private var stateSnapshots: Map<String, StateSnapshot> = emptyMap()
         override fun onCreate() = Unit
         override fun onDataSetChanged() { runBlocking {
             val services = (application as DanietaApplication).services
             val binding = services.database.dao().widget(widgetId) ?: return@runBlocking
+            collectionId = binding.collectionId
             val collection = services.database.dao().collection(binding.collectionId) ?: return@runBlocking
             val document = services.json.decodeFromString<CollectionDocument>(collection.payloadJson)
             val local = runCatching { services.json.decodeFromString<Map<String, JsonElement>>(binding.appearanceJson) }.getOrDefault(emptyMap())
@@ -45,7 +48,11 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             val sourceName = source?.name ?: collection.name
             appearance = WidgetPresentation.resolvedLayout(WidgetPresentation.appearance(sourceAppearance, if (source == null) local else emptyMap()), sourceItems, sourceName)
             val sorted = sourceItems.sortedBy { it.position }
-            val states = services.database.dao().states(sorted.map { it.entityId }).associateBy { it.entityId }
+            val dependencyIds = sorted.flatMap { DynamicStateEvaluator.dependencies(it.overrides) }
+            val states = services.database.dao().states((sorted.map { it.entityId } + dependencyIds).distinct()).associateBy { it.entityId }
+            stateSnapshots = states.mapValues { (_, value) ->
+                StateSnapshot(value.state, runCatching { services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())))
+            }
             items = sorted.map { Row(it, states[it.entityId]) }
         } }
         override fun onDestroy() { items = emptyList() }
@@ -54,7 +61,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             val (item, state) = items[position]
             val services = (application as DanietaApplication).services
             val attributes = state?.attributesJson?.let { runCatching { services.json.parseToJsonElement(it).jsonObject }.getOrDefault(JsonObject(emptyMap())) } ?: JsonObject(emptyMap())
-            val model = WidgetPresentation.item(item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance, WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId), WidgetActionReceiver.hasError(item.entityId), state?.stale == true)
+            val model = WidgetPresentation.item(item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance, WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId), WidgetActionReceiver.hasError(item.entityId), state?.stale == true, stateSnapshots)
             val layout = when (appearance.layout) {
                 WidgetLayout.LIST -> R.layout.widget_item_list
                 WidgetLayout.COVER_LIST -> R.layout.widget_item_cover
@@ -75,6 +82,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                 setTextColor(R.id.item_state, appearance.secondaryText)
                 setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
                 setInt(R.id.item_icon, "setColorFilter", model.iconColor)
+                setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
                 setInt(R.id.item_background, "setColorFilter", model.backgroundColor)
                 setInt(R.id.item_icon, "setAlpha", if (model.state == VisualState.STALE) 160 else 255)
                 setViewVisibility(R.id.item_icon, if (model.showIcon && (model.components.isEmpty() || "icon" in model.components)) View.VISIBLE else View.GONE)
@@ -86,13 +94,20 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                         setViewLayoutHeight(R.id.item_icon, model.iconSizeDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                     }
                 }
-                fun fill(action: PrimaryAction) = Intent()
-                    .putExtra(WidgetActionReceiver.EXTRA_ENTITY_ID, item.entityId)
-                    .putExtra(WidgetActionReceiver.EXTRA_STATE, state?.state ?: "unknown")
-                    .putExtra(WidgetActionReceiver.EXTRA_ACTION, action.name)
+                fun fill(action: PrimaryAction) = Intent().apply {
+                    putExtra(WidgetActionReceiver.EXTRA_STATE, state?.state ?: "unknown")
+                    WidgetActionIdentity(
+                        widgetId,
+                        collectionId,
+                        sectionId ?: WidgetActionIdentity.ROOT_SECTION,
+                        item.entityId,
+                        item.entityId,
+                        action,
+                    ).applyTo(this)
+                }
                 if (appearance.layout == WidgetLayout.COVER_LIST) {
                     val showPosition = model.position != null && (model.components.isEmpty() || "positionValue" in model.components)
-                    val showBar = model.position != null && (model.components.isEmpty() || "positionBar" in model.components)
+                    val showBar = model.position != null && "positionBar" in model.components
                     setTextViewText(R.id.item_position, model.position?.let { "$it%" } ?: "")
                     setViewVisibility(R.id.item_position, if (showPosition) View.VISIBLE else View.GONE)
                     setViewVisibility(R.id.item_progress, if (showBar) View.VISIBLE else View.GONE)
@@ -115,6 +130,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                     if (open) setOnClickFillInIntent(R.id.item_open, fill(PrimaryAction.OPEN))
                     if (stop) setOnClickFillInIntent(R.id.item_stop, fill(PrimaryAction.STOP))
                     if (close) setOnClickFillInIntent(R.id.item_close, fill(PrimaryAction.CLOSE))
+                    if (showPosition && available && model.positionEditable) setOnClickFillInIntent(R.id.item_position, fill(PrimaryAction.SET_POSITION))
                 } else if (model.state !in setOf(VisualState.UNAVAILABLE, VisualState.UNKNOWN)) {
                     setOnClickFillInIntent(R.id.item_action, fill(model.action))
                 }
@@ -122,7 +138,14 @@ class WidgetRemoteViewsService : RemoteViewsService() {
         }
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 5
-        override fun getItemId(position: Int) = items[position].item.entityId.hashCode().toLong()
+        override fun getItemId(position: Int) = WidgetActionIdentity(
+            widgetId,
+            collectionId,
+            sectionId ?: WidgetActionIdentity.ROOT_SECTION,
+            items[position].item.entityId,
+            items[position].item.entityId,
+            PrimaryAction.AUTO,
+        ).stableId()
         override fun hasStableIds() = true
     }
 

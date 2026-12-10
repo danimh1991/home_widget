@@ -49,6 +49,20 @@ describe('collection validation', () => {
     expect(value.appearance.layout).toBe('cover-list');
   });
 
+  it('accepts declarative dynamic state rules and cover position editing', () => {
+    const value = collectionInput.parse({ name: 'Clima y toldo', items: [
+      { entityId: 'button.calefaccion_on', position: 0, overrides: { dynamicState: {
+        dependencies: ['input_select.temporada', 'climate.salon'],
+        rules: [{ id: 'season', background: '#00000000', iconColor: '#dc2626', conditions: [{
+          entities: ['input_select.temporada'], checks: [{ attribute: 'state', operator: 'not-equals', value: 'Invierno' }],
+        }] }],
+      } } },
+      { entityId: 'cover.toldo', position: 1, overrides: { positionEditable: true, iconColor: '#14b8a6', iconBackground: '#00000000' } },
+    ] });
+    expect(value.items[0]?.overrides.dynamicState?.rules[0]?.id).toBe('season');
+    expect(value.items[1]?.overrides.positionEditable).toBe(true);
+  });
+
   it('accepts independently configured referenced and embedded sections', () => {
     const value = collectionInput.parse({
       name: 'Danieta Home', type: 'composite', rules: [], items: [], appearance: {},

@@ -3,6 +3,10 @@ package com.danieta.homewidgets.widget
 import com.danieta.homewidgets.model.CollectionItem
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.add
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -70,5 +74,58 @@ class WidgetPresentationTest {
         )
         assertEquals(VisualState.SUCCESS, model.state)
         assertEquals("Enviado", model.stateText)
+    }
+
+    @Test fun `dynamic climate rules use first matching priority and referenced setpoint`() {
+        val dynamic = buildJsonObject {
+            put("dependencies", buildJsonArray { add("input_select.temporada"); add("climate.salon"); add("input_number.heat_on") })
+            put("rules", buildJsonArray {
+                add(buildJsonObject {
+                    put("id", "out-of-season"); put("background", "#00000000"); put("iconColor", "#DC2626")
+                    put("conditions", buildJsonArray { add(condition("input_select.temporada", "state", "not-equals", value = "Invierno")) })
+                })
+                add(buildJsonObject {
+                    put("id", "on"); put("background", "#DC2626"); put("iconColor", "#FFFFFF")
+                    put("conditions", buildJsonArray {
+                        add(buildJsonObject {
+                            put("entities", buildJsonArray { add("climate.salon") }); put("checks", buildJsonArray {
+                                add(buildJsonObject { put("attribute", "state"); put("operator", "not-equals"); put("value", "off") })
+                                add(buildJsonObject { put("attribute", "temperature"); put("operator", "equals"); put("valueFrom", buildJsonObject { put("entityId", "input_number.heat_on") }) })
+                            })
+                        })
+                    })
+                })
+            })
+        }
+        val item = CollectionItem("button.encender_calefaccion", 0, overrides = mapOf("dynamicState" to dynamic))
+        val states = mapOf(
+            "input_select.temporada" to StateSnapshot("Invierno", JsonObject(emptyMap())),
+            "input_number.heat_on" to StateSnapshot("22", JsonObject(emptyMap())),
+            "climate.salon" to StateSnapshot("heat", buildJsonObject { put("temperature", 22) }),
+        )
+        val model = WidgetPresentation.item(item, "Cal. ON", "unknown", JsonObject(emptyMap()), WidgetAppearance(), dependencyStates = states)
+        assertEquals(0xffdc2626.toInt(), model.backgroundColor)
+        assertEquals(0xffffffff.toInt(), model.iconColor)
+    }
+
+    @Test fun `position editing requires reported position and set-position capability`() {
+        val supported = WidgetPresentation.item(CollectionItem("cover.toldo", 0), "Toldo", "open", buildJsonObject {
+            put("current_position", 40); put("supported_features", 15)
+        }, WidgetAppearance())
+        val unsupported = WidgetPresentation.item(CollectionItem("cover.toldo", 0), "Toldo", "open", buildJsonObject {
+            put("current_position", 40); put("supported_features", 11)
+        }, WidgetAppearance())
+        val disabled = WidgetPresentation.item(CollectionItem("cover.toldo", 0, overrides = mapOf("positionEditable" to JsonPrimitive(false))), "Toldo", "open", buildJsonObject {
+            put("current_position", 40); put("supported_features", 15)
+        }, WidgetAppearance())
+        assertEquals(true, supported.positionEditable)
+        assertEquals(false, unsupported.positionEditable)
+        assertEquals(false, disabled.positionEditable)
+        assertEquals(0xff14b8a6.toInt(), supported.iconColor)
+    }
+
+    private fun condition(entity: String, attribute: String, operator: String, value: String) = buildJsonObject {
+        put("entities", buildJsonArray { add(entity) })
+        put("checks", buildJsonArray { add(buildJsonObject { put("attribute", attribute); put("operator", operator); put("value", value) }) })
     }
 }

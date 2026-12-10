@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10
+
+- Añade indicadores de climatización declarativos, con reglas prioritarias y referencias a estados o atributos de Home Assistant.
+- Convierte el porcentaje confirmado de toldos compatibles en un control editable de 0 a 100 sin ampliar la tarjeta.
+- Aplica identidad turquesa configurable a toldos y mantiene la barra de posición solo cuando se solicita explícitamente.
+
 ## 1.0.8
 
 - Corrige el inflado de las secciones compuestas en launchers Samsung usando únicamente clases compatibles con `RemoteViews`.

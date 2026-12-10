@@ -7,6 +7,9 @@ import org.junit.Test
 class ActionResolverTest {
     @Test fun programadorButtonUsesNativePress() {
         assertEquals(ServiceAction("button", "press"), ActionResolver.resolve("button.encender_calefaccion", "unknown"))
+        assertEquals(ServiceAction("button", "press"), ActionResolver.resolve("button.apagar_calefaccion", "unknown", PrimaryAction.EXECUTE))
+        assertEquals(ServiceAction("button", "press"), ActionResolver.resolve("button.encender_refrigeracion", "unknown", PrimaryAction.EXECUTE))
+        assertEquals(ServiceAction("button", "press"), ActionResolver.resolve("button.apagar_refrigeracion", "unknown", PrimaryAction.EXECUTE))
     }
     @Test fun coverActionDependsOnCurrentState() {
         assertEquals("close_cover", ActionResolver.resolve("cover.toldo", "open").service)

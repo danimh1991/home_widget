@@ -15,6 +15,7 @@
         <activity android:name=".widget.WidgetConfigureActivity" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
+        <activity android:name=".widget.CoverPositionActivity" android:exported="false" android:theme="@style/Theme.Danieta.Dialog" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

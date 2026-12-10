@@ -22,4 +22,6 @@ Los tres componentes anuncian protocolo `1.0`. Los cambios aditivos permanecen e
 - D1 para relaciones y control de revisiones; R2 para APK; KV únicamente para rate limiting.
 - Sin Durable Objects: una vivienda familiar no justifica su coste ni complejidad.
 - Sin WebView, polling agresivo, tokens HA en Cloudflare ni duplicación del Programador.
+- Los estados visuales declarativos enumeran sus dependencias en la colección. Android las extrae de la misma caché Room alimentada por REST/WebSocket; no requieren endpoints, sondeos ni almacenamiento nuevos.
+- La posición de un `cover` solo se considera real al recibir `current_position` de Home Assistant. El diálogo envía `cover.set_cover_position`, pero no altera la caché de forma optimista.
 

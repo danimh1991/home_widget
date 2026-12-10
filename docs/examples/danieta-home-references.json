@@ -42,7 +42,7 @@
       "visible": true,
       "showTitle": true,
       "collectionId": "902e61d3-2b9c-400c-9c06-c9d3a22d4034",
-      "appearance": {"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"progressBarHeightDp":5,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","positionBar","openButton","stopButton","closeButton"]}
+      "appearance": {"layout":"cover-list","columns":1,"automaticColumns":false,"cardHeightDp":64,"iconSizeDp":24,"textSizeSp":12,"progressBarHeightDp":5,"horizontalGapDp":4,"verticalGapDp":8,"components":["icon","name","positionValue","openButton","stopButton","closeButton"]}
     }
   ]
 }

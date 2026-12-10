@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 enum class WidgetLayout { AUTO, COMPACT_GRID, STANDARD_GRID, DETAILED_GRID, LIST, COVER_LIST }
 enum class VisualType { AUTO, LIGHT, SWITCH, OUTLET, BUTTON, HEATING, COOLING, THERMOSTAT, AWNING, BLIND, FAN, SENSOR, TEMPERATURE, HUMIDITY, PRESENCE, WEATHER, MEDIA, GENERIC }
 enum class VisualState { ON, OFF, PROCESSING, SUCCESS, UNAVAILABLE, UNKNOWN, STALE, ERROR, ACTION }
-enum class PrimaryAction { AUTO, TOGGLE, TURN_ON, TURN_OFF, EXECUTE, OPEN, STOP, CLOSE, OPEN_DETAILS, OPEN_ADVANCED, NONE }
+enum class PrimaryAction { AUTO, TOGGLE, TURN_ON, TURN_OFF, EXECUTE, OPEN, STOP, CLOSE, SET_POSITION, OPEN_DETAILS, OPEN_ADVANCED, NONE }
 
 data class WidgetAppearance(
     val layout: WidgetLayout = WidgetLayout.AUTO,
@@ -78,6 +78,9 @@ data class ItemPresentation(
     val supportsOpen: Boolean = true,
     val supportsStop: Boolean = true,
     val supportsClose: Boolean = true,
+    val supportsSetPosition: Boolean = false,
+    val positionEditable: Boolean = false,
+    val iconBackgroundColor: Int = 0x00000000,
 )
 
 object WidgetPresentation {
@@ -160,6 +163,7 @@ object WidgetPresentation {
         success: Boolean = false,
         error: Boolean = false,
         stale: Boolean = false,
+        dependencyStates: Map<String, StateSnapshot> = emptyMap(),
     ): ItemPresentation {
         val o = item.overrides
         val domain = item.entityId.substringBefore('.')
@@ -172,13 +176,14 @@ object WidgetPresentation {
         val action = o.string("primaryAction").asAction().takeUnless { it == PrimaryAction.AUTO } ?: automaticAction(domain)
         val stateText = localizedState(state, rawState)
         val secondary = if (o.string("secondaryInformation") == "none") null else o.string("unit") ?: secondaryText(visualType, attributes)
-        val background = o.color(if (state == VisualState.ON) "activeBackground" else "inactiveBackground", when (state) {
+        val dynamic = DynamicStateEvaluator.evaluate(o, dependencyStates)
+        val defaultBackground = o.color(if (state == VisualState.ON) "activeBackground" else "inactiveBackground", when (state) {
             VisualState.ON -> appearance.activeBackground
             VisualState.ERROR -> appearance.errorBackground
             VisualState.UNAVAILABLE, VisualState.UNKNOWN -> appearance.unavailableBackground
             else -> appearance.inactiveBackground
         })
-        val iconColor = o.color(if (state == VisualState.ON) "activeColor" else "inactiveColor", when (state) {
+        val defaultIconColor = o.color(if (state == VisualState.ON) "activeColor" else "inactiveColor", when (state) {
             VisualState.ON -> appearance.activeIcon
             VisualState.PROCESSING -> 0xff91c9ff.toInt()
             VisualState.SUCCESS -> 0xff75d39a.toInt()
@@ -189,6 +194,12 @@ object WidgetPresentation {
         val components = o.stringSet("components").ifEmpty { appearance.components }
         val supportedFeatures = attributes.int("supported_features") ?: 0
         val position = attributes.double("current_position")?.toInt()?.coerceIn(0, 100)
+        val coverIdentityColor = visualType in setOf(VisualType.AWNING, VisualType.BLIND)
+        val background = dynamic?.backgroundColor ?: defaultBackground
+        val coverUnavailable = coverIdentityColor && state in setOf(VisualState.UNAVAILABLE, VisualState.UNKNOWN, VisualState.ERROR)
+        val iconColor = if (coverUnavailable) defaultIconColor else dynamic?.iconColor ?: o.string("iconColor")?.let(::parseColor)
+            ?: if (coverIdentityColor) 0xff14b8a6.toInt() else defaultIconColor
+        val supportsSetPosition = domain == "cover" && supportedFeatures and 4 != 0 && position != null
         return ItemPresentation(item.entityId, name, visualType, state, icon, stateText, secondary, action,
             o.bool("showName") ?: appearance.showNames,
             o.bool("showState") ?: appearance.showStates, background, iconColor,
@@ -201,6 +212,9 @@ object WidgetPresentation {
             supportsOpen = supportedFeatures == 0 || supportedFeatures and 1 != 0,
             supportsClose = supportedFeatures == 0 || supportedFeatures and 2 != 0,
             supportsStop = supportedFeatures == 0 || supportedFeatures and 8 != 0,
+            supportsSetPosition = supportsSetPosition,
+            positionEditable = supportsSetPosition && (o.bool("positionEditable") ?: true),
+            iconBackgroundColor = o.color("iconBackground", 0x00000000),
         )
     }
 

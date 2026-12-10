@@ -5,6 +5,7 @@ import com.danieta.homewidgets.model.HaState
 import com.danieta.homewidgets.model.HaTokenResponse
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,11 +30,11 @@ class HomeAssistantApi(private val http: OkHttpClient, private val json: Json) {
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/states").header("Authorization", "Bearer $accessToken").build()
         return http.newCall(request).await().requireSuccess().use { json.decodeFromString(it.body.string()) }
     }
-    suspend fun callService(baseUrl: String, accessToken: String, domain: String, service: String, entityId: String, data: Map<String, String> = emptyMap()) {
+    suspend fun callService(baseUrl: String, accessToken: String, domain: String, service: String, entityId: String, data: Map<String, JsonElement> = emptyMap()): Int {
         val payload = buildJsonObject { put("entity_id", entityId); data.forEach { (key, value) -> put(key, value) } }.toString()
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/services/$domain/$service")
             .header("Authorization", "Bearer $accessToken").post(payload.toRequestBody("application/json".toMediaType())).build()
-        http.newCall(request).await().requireSuccess().close()
+        return http.newCall(request).await().requireSuccess().use { it.code }
     }
 }
 

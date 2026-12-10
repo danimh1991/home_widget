@@ -81,7 +81,9 @@ class CollectionWidgetProvider : AppWidgetProvider() {
 
                 if (composite && document != null) {
                     val sections = CompositeCollectionResolver.resolve(document, documents, local)
-                    val allStates = dao.states(sections.flatMap { it.items }.map { it.entityId }.distinct()).associateBy { it.entityId }
+                    val sectionItems = sections.flatMap { it.items }
+                    val dependencyIds = sectionItems.flatMap { DynamicStateEvaluator.dependencies(it.overrides) }
+                    val allStates = dao.states((sectionItems.map { it.entityId } + dependencyIds).distinct()).associateBy { it.entityId }
                     val lightItems = sections.flatMap { it.items }.filter { it.entityId.startsWith("light.") }
                     val overallSummary = if (appearance.showSummary && lightItems.isNotEmpty()) {
                         "${lightItems.count { allStates[it.entityId]?.state == "on" }}/${lightItems.size} encendidas"
@@ -113,12 +115,12 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         }
                         val sortedItems = section.items.sortedBy { it.position }
                         if (sectionAppearance.layout == WidgetLayout.COVER_LIST || sectionAppearance.layout == WidgetLayout.LIST) {
-                            sortedItems.forEach { item -> sectionViews.addView(R.id.section_rows, staticItem(context, app, id, item, allStates[item.entityId], sectionAppearance, sectionAppearance.layout == WidgetLayout.COVER_LIST)) }
+                            sortedItems.forEach { item -> sectionViews.addView(R.id.section_rows, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, sectionAppearance.layout == WidgetLayout.COVER_LIST)) }
                         } else {
                             sortedItems.chunked(columns).forEach { chunk ->
                                 val rowViews = RemoteViews(context.packageName, R.layout.widget_composite_row)
                                 rowViews.setViewPadding(R.id.composite_row, 0, 0, 0, px(sectionAppearance.verticalGapDp))
-                                chunk.forEach { item -> rowViews.addView(R.id.composite_row, staticItem(context, app, id, item, allStates[item.entityId], sectionAppearance, false)) }
+                                chunk.forEach { item -> rowViews.addView(R.id.composite_row, staticItem(context, app, id, document.id, section.id, item, allStates, sectionAppearance, false)) }
                                 repeat(columns - chunk.size) { rowViews.addView(R.id.composite_row, RemoteViews(context.packageName, R.layout.widget_composite_spacer)) }
                                 sectionViews.addView(R.id.section_rows, rowViews)
                             }
@@ -140,7 +142,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                         .also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) }
                     views.setRemoteAdapter(R.id.widget_list, serviceIntent)
-                    views.setPendingIntentTemplate(R.id.widget_list, actionTemplate(context, id, null))
+                    views.setPendingIntentTemplate(R.id.widget_list, actionTemplate(context, id))
                     views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                 }
                 views.setViewVisibility(R.id.widget_header, if (appearance.showTitle || appearance.showSummary || appearance.showConnection || appearance.showRefreshButton) View.VISIBLE else View.GONE)
@@ -156,18 +158,24 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             context: Context,
             app: DanietaApplication,
             widgetId: Int,
+            collectionId: String,
+            sectionId: String,
             item: CollectionItem,
-            state: EntityStateEntity?,
+            states: Map<String, EntityStateEntity>,
             appearance: WidgetAppearance,
             cover: Boolean,
         ): RemoteViews {
+            val state = states[item.entityId]
             val attributes = state?.attributesJson?.let {
                 runCatching { app.services.json.parseToJsonElement(it).jsonObject }.getOrDefault(JsonObject(emptyMap()))
             } ?: JsonObject(emptyMap())
+            val snapshots = states.mapValues { (_, value) ->
+                StateSnapshot(value.state, runCatching { app.services.json.parseToJsonElement(value.attributesJson).jsonObject }.getOrDefault(JsonObject(emptyMap())))
+            }
             val model = WidgetPresentation.item(
                 item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance,
                 WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId),
-                WidgetActionReceiver.hasError(item.entityId), state?.stale == true,
+                WidgetActionReceiver.hasError(item.entityId), state?.stale == true, snapshots,
             )
             val remote = RemoteViews(context.packageName, if (cover) R.layout.widget_item_cover else R.layout.widget_item_compact_static)
             val density = context.resources.displayMetrics.density
@@ -181,6 +189,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             remote.setTextColor(R.id.item_state, appearance.secondaryText)
             remote.setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
             remote.setInt(R.id.item_icon, "setColorFilter", model.iconColor)
+            remote.setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
             remote.setInt(R.id.item_background, "setColorFilter", model.backgroundColor)
             if (model.textSizeSp > 0) remote.setTextViewTextSize(R.id.item_name, TypedValue.COMPLEX_UNIT_SP, model.textSizeSp.toFloat())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -193,7 +202,7 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             val available = model.state !in setOf(VisualState.UNAVAILABLE, VisualState.UNKNOWN)
             if (cover) {
                 val showPosition = model.position != null && (model.components.isEmpty() || "positionValue" in model.components)
-                val showBar = model.position != null && (model.components.isEmpty() || "positionBar" in model.components)
+                val showBar = model.position != null && "positionBar" in model.components
                 remote.setTextViewText(R.id.item_position, model.position?.let { "$it%" } ?: "")
                 remote.setViewVisibility(R.id.item_position, if (showPosition) View.VISIBLE else View.GONE)
                 remote.setViewVisibility(R.id.item_progress, if (showBar) View.VISIBLE else View.GONE)
@@ -206,33 +215,33 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                 controls.forEach { (viewId, action, supported) ->
                     val show = available && supported
                     remote.setViewVisibility(viewId, if (show) View.VISIBLE else View.GONE)
-                    if (show) remote.setOnClickPendingIntent(viewId, controlIntent(context, widgetId, item.entityId, state?.state, action))
+                    if (show) remote.setOnClickPendingIntent(viewId, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, action))
+                }
+                if (showPosition && available && model.positionEditable) {
+                    remote.setOnClickPendingIntent(R.id.item_position, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, PrimaryAction.SET_POSITION))
                 }
             } else if (available) {
-                remote.setOnClickPendingIntent(R.id.item_action, controlIntent(context, widgetId, item.entityId, state?.state, model.action))
+                remote.setOnClickPendingIntent(R.id.item_action, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, model.action))
             }
             return remote
         }
 
-        private fun controlIntent(context: Context, widgetId: Int, entityId: String, state: String?, action: PrimaryAction): PendingIntent {
+        private fun controlIntent(context: Context, widgetId: Int, collectionId: String, sectionId: String, entityId: String, state: String?, action: PrimaryAction): PendingIntent {
+            val identity = WidgetActionIdentity(widgetId, collectionId, sectionId, entityId, entityId, action)
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 this.action = WidgetActionReceiver.ACTION_WIDGET_CONTROL
-                data = Uri.parse("danieta-widgets://widget/$widgetId/entity/${Uri.encode(entityId)}/${action.name}")
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                putExtra(WidgetActionReceiver.EXTRA_ENTITY_ID, entityId)
                 putExtra(WidgetActionReceiver.EXTRA_STATE, state ?: "unknown")
-                putExtra(WidgetActionReceiver.EXTRA_ACTION, action.name)
+                identity.applyTo(this)
             }
-            return PendingIntent.getBroadcast(context, ("$widgetId:$entityId:${action.name}").hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            return PendingIntent.getBroadcast(context, identity.key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private fun actionTemplate(context: Context, widgetId: Int, sectionId: String?): PendingIntent {
+        private fun actionTemplate(context: Context, widgetId: Int): PendingIntent {
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 action = WidgetActionReceiver.ACTION_WIDGET_CONTROL
-                data = Uri.parse("danieta-widgets://widget/$widgetId/control/${Uri.encode(sectionId ?: "root")}")
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             }
-            return PendingIntent.getBroadcast(context, widgetId * 31 + (sectionId?.hashCode() ?: 0), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            return PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         }
     }
 }

@@ -12,6 +12,25 @@ const primaryAction = z.enum(['auto', 'toggle', 'turn-on', 'turn-off', 'execute'
 const component = z.enum(['icon','name','state','value','unit','secondaryValue','positionValue','positionBar','toggleButton','pressButton','openButton','stopButton','closeButton','syncIndicator','availabilityIndicator']);
 const color = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
 const icon = z.string().regex(/^mdi:[a-z0-9-]+$/).max(80);
+const entityId = z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/);
+const dynamicValue = z.union([z.string().max(255), z.number(), z.boolean()]);
+const dynamicValueFrom = z.object({ entityId, attribute: z.string().min(1).max(80).optional() }).strict();
+const dynamicCheck = z.object({
+  attribute: z.string().min(1).max(80).optional(),
+  operator: z.enum(['equals', 'not-equals', 'in', 'not-in', 'exists', 'missing']),
+  value: dynamicValue.optional(), values: z.array(dynamicValue).min(1).max(20).optional(), valueFrom: dynamicValueFrom.optional(),
+}).strict();
+const dynamicCondition = z.object({
+  entities: z.array(entityId).min(1).max(100), quantifier: z.enum(['all', 'any']).default('all'),
+  match: z.enum(['all', 'any']).default('all'), checks: z.array(dynamicCheck).min(1).max(20),
+}).strict();
+const dynamicState = z.object({
+  dependencies: z.array(entityId).max(200).default([]),
+  rules: z.array(z.object({
+    id: z.string().min(1).max(80), match: z.enum(['all', 'any']).default('all'),
+    conditions: z.array(dynamicCondition).min(1).max(20), background: color, iconColor: color,
+  }).strict()).min(1).max(20),
+}).strict();
 
 export const collectionAppearance = z.object({
   layout: layout.optional(),
@@ -49,6 +68,7 @@ export const itemOverrides = z.object({
   visualType: visualType.optional(),
   icon: icon.optional(), activeIcon: icon.optional(), inactiveIcon: icon.optional(), errorIcon: icon.optional(),
   activeColor: color.optional(), inactiveColor: color.optional(), activeBackground: color.optional(), inactiveBackground: color.optional(),
+  iconColor: color.optional(), iconBackground: color.optional(), positionEditable: z.boolean().optional(), dynamicState: dynamicState.optional(),
   showName: z.boolean().optional(), showState: z.boolean().optional(), showIcon: z.boolean().optional(),
   iconSizeDp: z.number().int().min(18).max(64).optional(), textSizeSp: z.number().int().min(9).max(24).optional(), cardHeightDp: z.number().int().min(48).max(180).optional(),
   components: z.array(component).max(15).optional(),
@@ -58,7 +78,7 @@ export const itemOverrides = z.object({
 }).strict();
 
 export const collectionItem = z.object({
-  entityId: z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/),
+  entityId,
   position: z.number().int().nonnegative(),
   source: z.enum(['explicit', 'rule']).default('explicit'),
   overrides: itemOverrides.default({}),
