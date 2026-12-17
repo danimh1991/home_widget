@@ -99,6 +99,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                     }
                 }
                 fun fill(action: PrimaryAction) = Intent().apply {
+                    if (item.entityId.startsWith("button.danieta_fav_")) putExtra("favorite_name", model.name)
                     putExtra(WidgetActionReceiver.EXTRA_STATE, state?.state ?: "unknown")
                     WidgetActionIdentity(
                         widgetId,

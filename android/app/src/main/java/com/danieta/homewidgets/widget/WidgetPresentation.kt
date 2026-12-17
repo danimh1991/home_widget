@@ -173,7 +173,9 @@ object WidgetPresentation {
         val visualType = (o.string("visualType").asVisualType().takeUnless { it == VisualType.AUTO }
             ?: appearance.defaultVisualType.takeUnless { it == VisualType.AUTO }
             ?: inferVisualType(domain, attributes))
-        val state = visualState(rawState, domain, pending, success, error, stale)
+        // Home Assistant buttons have no timestamp before their first press.
+        val initialButton = rawState == "unknown" && domain == "button"
+        val state = visualState(if (initialButton) "ready" else rawState, domain, pending, success, error, stale)
         val name = o.string("name") ?: friendlyName.takeUnless { it == item.entityId } ?: readableEntityName(item.entityId)
         val icon = resolveIcon(o, attributes, visualType, state, domain)
         val action = o.string("primaryAction").asAction().takeUnless { it == PrimaryAction.AUTO } ?: automaticAction(domain)

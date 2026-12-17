@@ -4,6 +4,7 @@ import com.danieta.homewidgets.R
 
 object IconCatalog {
     private val icons = mapOf(
+        "mdi:robot-vacuum" to R.drawable.ic_roomba,
         "mdi:lightbulb" to R.drawable.ic_lightbulb, "mdi:lightbulb-on" to R.drawable.ic_lightbulb,
         "mdi:lightbulb-off-outline" to R.drawable.ic_lightbulb_outline, "mdi:lamp" to R.drawable.ic_lightbulb,
         "mdi:ceiling-light" to R.drawable.ic_lightbulb, "mdi:led-strip" to R.drawable.ic_lightbulb,

@@ -143,7 +143,9 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                         .also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) }
                     views.setRemoteAdapter(R.id.widget_list, serviceIntent)
-                    views.setPendingIntentTemplate(R.id.widget_list, actionTemplate(context, id))
+                    views.setPendingIntentTemplate(R.id.widget_list, actionTemplate(context, id,
+                        document?.items?.any { it.entityId.startsWith("button.danieta_fav_") &&
+                            it.overrides["primaryAction"]?.toString()?.trim('"') == "open-details" } == true))
                     views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                 }
                 views.setViewVisibility(R.id.widget_header, if (appearance.showTitle || appearance.showSummary || appearance.showConnection || appearance.showRefreshButton) View.VISIBLE else View.GONE)
@@ -224,25 +226,33 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                     remote.setOnClickPendingIntent(R.id.item_position, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, PrimaryAction.SET_POSITION))
                 }
             } else if (available) {
-                remote.setOnClickPendingIntent(R.id.item_action, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, model.action))
+                remote.setOnClickPendingIntent(R.id.item_action, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, model.action, model.name))
             }
             return remote
         }
 
-        private fun controlIntent(context: Context, widgetId: Int, collectionId: String, sectionId: String, entityId: String, state: String?, action: PrimaryAction): PendingIntent {
+        private fun controlIntent(context: Context, widgetId: Int, collectionId: String, sectionId: String, entityId: String, state: String?, action: PrimaryAction, name: String? = null): PendingIntent {
             val identity = WidgetActionIdentity(widgetId, collectionId, sectionId, entityId, entityId, action)
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 this.action = WidgetActionReceiver.ACTION_WIDGET_CONTROL
                 putExtra(WidgetActionReceiver.EXTRA_STATE, state ?: "unknown")
                 identity.applyTo(this)
             }
+            if (entityId.startsWith("button.danieta_fav_") && action == PrimaryAction.OPEN_DETAILS) {
+                intent.setClass(context, FavoriteActivity::class.java).putExtra("favorite_name", name)
+                return PendingIntent.getActivity(context, identity.key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
             return PendingIntent.getBroadcast(context, identity.key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private fun actionTemplate(context: Context, widgetId: Int): PendingIntent {
+        private fun actionTemplate(context: Context, widgetId: Int, confirm: Boolean): PendingIntent {
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 action = WidgetActionReceiver.ACTION_WIDGET_CONTROL
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            }
+            if (confirm) {
+                intent.setClass(context, FavoriteActivity::class.java)
+                return PendingIntent.getActivity(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             }
             return PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         }
