@@ -108,9 +108,10 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         sectionViews.setViewVisibility(R.id.section_error, if (emptyMessage.isNotEmpty()) View.VISIBLE else View.GONE)
                         sectionViews.setViewVisibility(R.id.section_rows, if (emptyMessage.isEmpty()) View.VISIBLE else View.GONE)
                         sectionViews.removeAllViews(R.id.section_rows)
-                        sectionViews.setViewPadding(R.id.section_root, 0, if (index == 0) 0 else px(appearance.sectionGapDp), 0, 0)
+                        sectionViews.setViewPadding(R.id.section_root, 0, if (index == 0) 0 else px(if ("sectionGapDp" in section.appearance) sectionAppearance.sectionGapDp else appearance.sectionGapDp), 0, 0)
                         sectionViews.setInt(R.id.section_divider, "setBackgroundColor", appearance.separatorColor)
-                        sectionViews.setViewVisibility(R.id.section_divider, if (appearance.showSectionSeparators && index < sections.lastIndex) View.VISIBLE else View.GONE)
+                        sectionViews.setViewVisibility(R.id.section_divider, if (appearance.showSectionSeparators && index < sections.lastIndex &&
+                            sections[index + 1].appearance["showSectionSeparators"]?.toString() != "false") View.VISIBLE else View.GONE)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             sectionViews.setViewLayoutHeight(R.id.section_divider, appearance.separatorThicknessDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                         }
@@ -182,6 +183,11 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                 WidgetActionReceiver.hasError(item.entityId), state?.stale == true, snapshots, entityGroups,
             )
             model.dynamicDiagnostics?.let { Log.d("DynamicState", "entity=${item.entityId} $it") }
+            appearance.controls(item.entityId, item.overrides)?.let { config ->
+                return thermostatView(context, model, appearance, Thermostat(config, state?.state, attributes, state?.stale == true), true) { view, op ->
+                    view.setOnClickPendingIntent(R.id.thermo_part, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, op))
+                }
+            }
             val remote = RemoteViews(context.packageName, if (cover) R.layout.widget_item_cover else R.layout.widget_item_compact_static)
             val density = context.resources.displayMetrics.density
             fun px(dp: Int) = (dp * density).toInt()

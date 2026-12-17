@@ -1,0 +1,74 @@
+{
+  "name": "Salón",
+  "visibility": "personal",
+  "type": "simple",
+  "rules": [],
+  "items": [
+    {
+      "entityId": "climate.salon_salon",
+      "position": 0,
+      "source": "explicit",
+      "overrides": {
+        "name": "Salón"
+      }
+    }
+  ],
+  "appearance": {
+    "layout": "standard-grid",
+    "automaticColumns": false,
+    "minCardWidthDp": 182,
+    "cardHeightDp": 180,
+    "activeBackground": "#124559",
+    "inactiveBackground": "#232C39",
+    "thermostat": {
+      "rows": [
+        [
+          "icon",
+          "name",
+          "power"
+        ],
+        [
+          "ambient",
+          "humidity"
+        ],
+        [
+          "minus",
+          "target",
+          "plus"
+        ],
+        [
+          "state",
+          "mode",
+          "selector"
+        ]
+      ],
+      "rowGapDp": 2,
+      "styles": {
+        "ambient": {
+          "size": 32,
+          "bold": true
+        },
+        "target": {
+          "size": 22,
+          "label": "Objetivo "
+        },
+        "plus": {
+          "size": 24,
+          "widthDp": 44,
+          "heightDp": 44,
+          "background": "#176A73"
+        },
+        "minus": {
+          "size": 24,
+          "widthDp": 44,
+          "heightDp": 44,
+          "background": "#176A73"
+        },
+        "selector": {
+          "glyph": "Modo ›"
+        }
+      }
+    },
+    "columns": 1
+  }
+}

@@ -1,1 +1,105 @@
-{"name":"Termostatos (adaptar entidades)","visibility":"personal","rules":[{"kind":"domain","operator":"include","value":"climate"}],"items":[{"entityId":"climate.example_thermostat","position":0,"source":"explicit","overrides":{"name":"Termostato","visualType":"thermostat","icon":"mdi:thermometer","showState":true}}],"appearance":{"layout":"detailed-grid","columns":2,"automaticColumns":false,"theme":"dark","showSecondaryValues":true}}
+{
+  "name": "Climatización",
+  "visibility": "personal",
+  "type": "simple",
+  "rules": [],
+  "items": [
+    {
+      "entityId": "climate.salon_salon",
+      "position": 0,
+      "source": "explicit",
+      "overrides": {
+        "name": "Salón"
+      }
+    },
+    {
+      "entityId": "climate.dormitorio_habitacion_principal",
+      "position": 1,
+      "source": "explicit",
+      "overrides": {
+        "name": "Dormitorio"
+      }
+    },
+    {
+      "entityId": "climate.gonzalo_gonzalo",
+      "position": 2,
+      "source": "explicit",
+      "overrides": {
+        "name": "Gonzalo"
+      }
+    },
+    {
+      "entityId": "climate.despaho_despacho",
+      "position": 3,
+      "source": "explicit",
+      "overrides": {
+        "name": "Despacho",
+        "thermostat": {
+          "step": 1,
+          "styles": {
+            "ambient": {
+              "color": "#FFD36A"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "appearance": {
+    "layout": "standard-grid",
+    "automaticColumns": true,
+    "minCardWidthDp": 182,
+    "cardHeightDp": 162,
+    "activeBackground": "#124559",
+    "inactiveBackground": "#232C39",
+    "thermostat": {
+      "rows": [
+        [
+          "icon",
+          "name",
+          "power"
+        ],
+        [
+          "ambient",
+          "humidity"
+        ],
+        [
+          "minus",
+          "target",
+          "plus"
+        ],
+        [
+          "state",
+          "mode",
+          "selector"
+        ]
+      ],
+      "rowGapDp": 2,
+      "styles": {
+        "ambient": {
+          "size": 26,
+          "bold": true,
+          "unit": " °C"
+        },
+        "target": {
+          "size": 17
+        },
+        "plus": {
+          "size": 24,
+          "widthDp": 44,
+          "heightDp": 44,
+          "background": "#176A73"
+        },
+        "minus": {
+          "size": 24,
+          "widthDp": 44,
+          "heightDp": 44,
+          "background": "#176A73"
+        },
+        "selector": {
+          "glyph": "Modo ›"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_card" android:layout_width="match_parent"
+    android:layout_weight="1" android:layout_height="wrap_content">
+    <FrameLayout android:id="@+id/thermo_body" android:layout_gravity="center"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <ImageView android:id="@+id/item_background" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:scaleType="fitXY" />
+        <LinearLayout android:id="@+id/thermo_rows" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" />
+    </FrameLayout>
+</FrameLayout>

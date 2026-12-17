@@ -69,3 +69,48 @@ Los JSON importables están en `docs/examples/`. `danieta-home-self-contained.js
 ## Restricciones verificadas de RemoteViews
 
 La versión 1.0.2 rechaza tamaños, radios, opacidad, confirmación y controles globales arbitrarios en vez de aceptar opciones que el launcher ignoraría. Los tamaños se expresan mediante los presets de `layout`. Los controles secundarios usan layouts con acciones independientes. La edición porcentual se enruta mediante una actividad de diálogo porque `RemoteViews` no admite campos numéricos embebidos.
+
+## Termostatos desde Android 1.0.13
+
+Importa [Danieta Home](examples/danieta-home-self-contained.json), [Climatización](examples/thermostats.json) o [Salón](examples/thermostat-single.json) en el editor JSON. Si sustituyes una colección existente conserva su id y revision. Una importación sin ellos crea otra colección. Amplía la altura del widget compuesto si el lanzador recorta la última sección.
+
+El objeto `appearance.thermostat` activa las tarjetas para las entidades climate de una colección o sección. También se puede activar solo en `items[].overrides.thermostat`. Se fusionan objetos por clave, gana el elemento y los arrays se sustituyen completos. Sin este objeto sigue vigente la tarjeta anterior. Para cambiar el nombre usa `overrides.name`, por defecto el nombre de HA o el identificador legible. Ordena por position empezando en cero.
+
+### Cuadrícula
+
+Usa layout standard-grid y columns de 1 a 8. automaticColumns se activa si no hay columns. minCardWidthDp vale 76 (56–240). horizontalGapDp y verticalGapDp valen 4 (0–24). list fuerza una columna. cardHeightDp vale 96 (48–180) y admite override. Dentro de una sección usa showTitle false en la sección y showSectionSeparators false y sectionGapDp 0 en su appearance para unirla a la anterior. Por defecto se heredan la separación y el divisor del contenedor.
+
+### Propiedades de thermostat
+
+| Clave | Valor inicial y efecto |
+| --- | --- |
+| rows | [["name","ambient"],["minus","target","plus"]]. Cada array interno es una fila horizontal. Una celda por fila forma una columna. Se admiten de 1 a 11 filas, sin repetir componentes. |
+| styles | Objeto vacío. Cada clave es el nombre de una celda de rows. |
+| editable | true. false impide cambiar la consigna. |
+| step | target_temp_step. Solo se usa un valor positivo hasta 100 que sea múltiplo del paso nativo. |
+| widthDp | Ancho de la columna. Opcional entre 56 y 600 en Android 12 o superior. Debe caber en la columna. |
+| radiusDp, marginDp, paddingDp | 12, 0 e itemPaddingDp (4). De 0 a 64. |
+| rowGapDp, columnGapDp | 0 y 0, de 0 a 64. Espacio interno entre filas y celdas. |
+| borderDp, borderColor | 0 (hasta 12) y secondaryTextColor. |
+
+Componentes disponibles en rows y styles
+
+- name e icon usan la presentación habitual. ambient y target muestran current_temperature y temperature. humidity lee current_humidity.
+- minus y plus cambian únicamente temperature. Sin límites, paso, consigna o capacidad de ajuste se desactivan. No se envían pasos fuera de rango. Las pulsaciones consecutivas se aplican en orden y se agrupan antes de enviar. Solo se muestran datos de HA. Un dato ausente se representa con —.
+- state muestra hvac_action o el estado resumido. mode muestra el modo HVAC. power alterna turn_on y turn_off si se admiten. selector avanza al siguiente hvac_modes y vuelve al primero al final. Para quitar una acción omítela de rows.
+
+### styles por componente
+
+| Clave | Predeterminado y opciones |
+| --- | --- |
+| visible, bold | true y false. |
+| label | Prefijo vacío. Incluye espacio final si lo necesitas. |
+| decimals, unit | Sin ceros finales, o 0–4 decimales fijos. ° para temperaturas y % para humedad. Una cadena vacía oculta la unidad. |
+| align | center, también start y end. |
+| size | 8–64. Texto en sp con textSizeSp o 14. Ambiente con valueTextSizeSp o 20. Iconos en dp con iconSizeDp o 22. |
+| widthDp, heightDp | Ancho fijo 12–480 y alto 12–64 para celdas fijas. Los textos sin ancho comparten el espacio sobrante. Los botones usan secondaryButtonSizeDp (40) y los iconos su tamaño. |
+| icon, glyph | Recurso mdi del catálogo o texto sustitutivo. Por defecto −, +, ON/OFF o ↻. El icono tiene prioridad. |
+| background | Transparente o iconBackground para icon. |
+| color, activeColor, inactiveColor, unavailableColor | La variante aplicable gana sobre color. Por defecto primaryTextColor, secondaryTextColor para consigna o controles deshabilitados y color habitual para iconos. |
+
+Los colores admiten #RRGGBB y #RRGGBBAA. Se mantienen activeBackground, inactiveBackground, unavailableBackground, errorBackground y los colores de icono de la colección. Las reglas dynamicState del elemento tienen prioridad para fondo e icono. Ajusta la altura y el ancho al contenido y al tamaño de fuente del teléfono. Para cambios posteriores de diseño basta editar el JSON.

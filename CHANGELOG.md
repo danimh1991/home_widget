@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.13
+
+- Android (versionCode 14) añade tarjetas configurables para climate, controles de consigna agrupados por entidad, modo y encendido opcionales. Se conserva el paquete estable.
+- Worker 1.0.7 y esquema v1 aceptan thermostat en appearance y overrides sin migraciones.
+- Danieta Widget Manager 1.0.6 conserva opciones avanzadas de apariencia y grupos en el editor. Incluye la edición de favoritos.
+- Danieta Home añade cuatro tarjetas sin cambiar las reglas de las cinco zonas. Se incluyen dos ejemplos independientes.
+
+## 1.0.12
+
+- Favoritos Roomba y compatibilidad con el paquete estable.
+
 ## 1.0.11
 
 - Corrige la aplicación exacta de colores dinámicos, incluida la transparencia real, sin atenuación del fondo base.

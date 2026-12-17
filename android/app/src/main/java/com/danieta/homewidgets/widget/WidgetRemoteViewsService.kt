@@ -66,6 +66,12 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             val attributes = state?.attributesJson?.let { runCatching { services.json.parseToJsonElement(it).jsonObject }.getOrDefault(JsonObject(emptyMap())) } ?: JsonObject(emptyMap())
             val model = WidgetPresentation.item(item, state?.friendlyName ?: item.entityId, state?.state, attributes, appearance, WidgetActionReceiver.isPending(item.entityId), WidgetActionReceiver.hasSuccess(item.entityId), WidgetActionReceiver.hasError(item.entityId), state?.stale == true, stateSnapshots, entityGroups)
             model.dynamicDiagnostics?.let { Log.d("DynamicState", "entity=${item.entityId} $it") }
+            appearance.controls(item.entityId, item.overrides)?.let { config ->
+                return thermostatView(this@WidgetRemoteViewsService, model, appearance, Thermostat(config, state?.state, attributes, state?.stale == true), false) { view, op ->
+                    val identity = WidgetActionIdentity(widgetId, collectionId, sectionId ?: WidgetActionIdentity.ROOT_SECTION, item.entityId, item.entityId, op)
+                    view.setOnClickFillInIntent(R.id.thermo_part, identity.applyTo(Intent()))
+                }
+            }
             val layout = when (appearance.layout) {
                 WidgetLayout.LIST -> R.layout.widget_item_list
                 WidgetLayout.COVER_LIST -> R.layout.widget_item_cover
@@ -142,7 +148,7 @@ class WidgetRemoteViewsService : RemoteViewsService() {
             }
         }
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 5
+        override fun getViewTypeCount() = 6
         override fun getItemId(position: Int) = WidgetActionIdentity(
             widgetId,
             collectionId,

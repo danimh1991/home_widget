@@ -25,7 +25,7 @@ jobs:
           keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
           EOF
       - working-directory: android
-        run: ./gradlew testReleaseUnitTest assembleRelease
+        run: ./gradlew test assembleRelease
       - run: python scripts/package_home_assistant.py
       - name: Prepare assets
         shell: bash

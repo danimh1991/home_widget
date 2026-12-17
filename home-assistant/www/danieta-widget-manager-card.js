@@ -66,13 +66,69 @@ class DanietaWidgetManagerCard extends HTMLElement {
     this.querySelector('.save-composite').onclick = () => this.saveComposite();
   }
 
+  roombaEditor(form,collection){
+    form.querySelector('[data-roomba]')?.remove();
+    const previous=new Map((collection?.items||[]).map(x=>[x.entityId,x]));
+    const all=[...form.querySelectorAll('[name=entity]')];
+    const group=document.createElement('details');
+    group.dataset.roomba='1';
+    group.innerHTML='<summary style="cursor:pointer;padding:12px">Roomba · Controles y escenas</summary><p>Elige las acciones. La posición empieza en 1. Para estancias, expón una limpieza manual del Programador como botón y añádela en la lista general.</p>';
+    const list=form.querySelector('.entities');
+    list.before(group);
+    for(const input of all){
+      const id=input.value;
+      if(/^button\.bicho_favorite_/.test(id)){
+        if(!input.checked)input.closest('label').style.display='none';
+        continue;
+      }
+      const favorite=id.startsWith('button.danieta_fav_');
+      if(!favorite&&!/^script\.danieta_roomba_/.test(id)&&id!=='sensor.danieta_roomba'&&id!==this._hass.states['sensor.danieta_roomba']?.attributes.battery_id)continue;
+      const item=previous.get(id),o=item?.overrides||{};
+      const row=document.createElement('div');
+      row.style.cssText='display:grid;grid-template-columns:1fr 90px;gap:6px;border-bottom:1px solid var(--divider-color);padding:10px 0';
+      const label=input.closest('label');
+      label.style.gridColumn='1/-1';row.append(label);
+      row.insertAdjacentHTML('beforeend',`<input data-name maxlength="80" placeholder="Nombre opcional" aria-label="Nombre opcional"><input data-pos type="number" min="1" step="1" aria-label="Posición" placeholder="Orden">
+        <select data-icon aria-label="Icono"><option value="mdi:robot-vacuum">Robot</option><option value="mdi:water-percent">Agua</option><option value="mdi:play-circle">Iniciar</option><option value="mdi:home-assistant">Casa</option><option value="mdi:gauge">Intensidad</option></select>
+        ${favorite?'<label><input type="checkbox" data-confirm> Confirmar</label>':''}`);
+      row.querySelector('[data-name]').value=o.name||'';
+      row.querySelector('[data-pos]').value=item?item.position+1:'';
+      const icons=row.querySelector('select');
+      if(o.icon&&![...icons.options].some(x=>x.value===o.icon))icons.add(new Option(o.icon,o.icon));
+      icons.value=o.icon||'mdi:robot-vacuum';
+      if(favorite)row.querySelector('[data-confirm]').checked=item?o.primaryAction==='open-details':true;
+      group.append(row)
+    }
+  }
+  orderRoomba(form,collection){
+    const positioned=[];
+    for(const input of form.querySelectorAll('[data-roomba] [name=entity]:checked')){
+      const row=input.closest('label').parentElement;
+      const item=collection.items.find(x=>x.entityId===input.value);
+      const overrides={...item.overrides,icon:row.querySelector('select').value};
+      const name=row.querySelector('[data-name]').value.trim();
+      if(name)overrides.name=name;else delete overrides.name;
+      const confirm=row.querySelector('[data-confirm]');
+      if(confirm)overrides.primaryAction=confirm.checked?'open-details':'execute';
+      item.overrides=overrides;
+      const position=Number(row.querySelector('[data-pos]').value);
+      if(position)positioned.push([item,position]);
+    }
+    const items=collection.items.filter(item=>!positioned.some(([x])=>x===item));
+    for(const [item,pos] of positioned.sort((a,b)=>a[1]-b[1]))items.splice(pos-1,0,item);
+    collection.items=items.map((item,position)=>({...item,position}))
+  }
+
   openEditor(collection) {
-    const dialog = this.querySelector('.form-dialog'); const form = dialog.querySelector('form'); form.reset();
+    const dialog = this.querySelector('.form-dialog'); const form = dialog.querySelector('form');
+    const list=form.querySelector('.entities');
+    for(const input of form.querySelectorAll('[data-roomba] [name=entity]'))list.append(input.closest('label'));
+    form.reset();
     form.elements.id.value = collection?.id || ''; form.elements.revision.value = collection?.revision || '';
     form.elements.name.value = collection?.name || ''; form.elements.visibility.value = collection?.visibility || 'shared';
     form.elements.layout.value = collection?.appearance?.layout || 'auto'; form.elements.visualType.value = collection?.appearance?.defaultVisualType || 'auto'; form.elements.theme.value = collection?.appearance?.theme || 'dark'; form.elements.columns.value = collection?.appearance?.columns || ''; form.elements.cardHeightDp.value=collection?.appearance?.cardHeightDp||''; form.elements.iconSizeDp.value=collection?.appearance?.iconSizeDp||''; form.elements.textSizeSp.value=collection?.appearance?.textSizeSp||''; form.elements.gapDp.value=collection?.appearance?.horizontalGapDp??4; form.elements.showSummary.checked=collection?.appearance?.showSummary||false;
     const domainRule = collection?.rules?.find(r=>r.kind==='domain'&&r.operator==='include'); form.elements.domain.value = domainRule?.value || '';
-    const selected = new Set(collection?.items?.filter(i=>i.source!=='rule').map(i=>i.entityId) || []); form.querySelectorAll('[name=entity]').forEach(x=>x.checked=selected.has(x.value)); this._editingCollection = collection; this.updatePreview(); dialog.showModal();
+    const selected = new Set(collection?.items?.filter(i=>i.source!=='rule').map(i=>i.entityId) || []); form.querySelectorAll('[name=entity]').forEach(x=>x.checked=selected.has(x.value)); this._editingCollection = collection; this.roombaEditor(form,collection); this.updatePreview(); dialog.showModal();
   }
 
   updatePreview() {
@@ -83,7 +139,8 @@ class DanietaWidgetManagerCard extends HTMLElement {
 
   async save(event) {
     event.preventDefault(); const form = this.querySelector('form'); if (!form.reportValidity()) return;
-    const id=form.elements.id.value; const previous=new Map((this._editingCollection?.items||[]).map(item=>[item.entityId,item])); const appearance={layout:form.elements.layout.value,defaultVisualType:form.elements.visualType.value,theme:form.elements.theme.value,automaticColumns:!form.elements.columns.value,showSummary:form.elements.showSummary.checked,horizontalGapDp:Number(form.elements.gapDp.value)||0,verticalGapDp:Number(form.elements.gapDp.value)||0}; if(form.elements.columns.value)appearance.columns=Number(form.elements.columns.value); for(const key of ['cardHeightDp','iconSizeDp','textSizeSp'])if(form.elements[key].value)appearance[key]=Number(form.elements[key].value); const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,rules:form.elements.domain.value?[{kind:'domain',operator:'include',value:form.elements.domain.value}]:[],items:[...form.querySelectorAll('[name=entity]:checked')].map((x,i)=>({entityId:x.value,position:i,source:'explicit',overrides:previous.get(x.value)?.overrides||{}})),appearance};
+    const id=form.elements.id.value; const previous=new Map((this._editingCollection?.items||[]).map(item=>[item.entityId,item])); const appearance={...this._editingCollection?.appearance,layout:form.elements.layout.value,defaultVisualType:form.elements.visualType.value,theme:form.elements.theme.value,automaticColumns:!form.elements.columns.value,showSummary:form.elements.showSummary.checked,horizontalGapDp:Number(form.elements.gapDp.value)||0,verticalGapDp:Number(form.elements.gapDp.value)||0}; for(const key of ['columns','cardHeightDp','iconSizeDp','textSizeSp'])delete appearance[key]; if(form.elements.columns.value)appearance.columns=Number(form.elements.columns.value); for(const key of ['cardHeightDp','iconSizeDp','textSizeSp'])if(form.elements[key].value)appearance[key]=Number(form.elements[key].value); const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,rules:form.elements.domain.value?[{kind:'domain',operator:'include',value:form.elements.domain.value}]:[],items:[...form.querySelectorAll('[name=entity]:checked')].map((x,i)=>({entityId:x.value,position:i,source:'explicit',overrides:previous.get(x.value)?.overrides||{}})),appearance};
+    this.orderRoomba(form,collection);
     if(id){collection.id=id;collection.revision=Number(form.elements.revision.value)}
     await this._hass.callWS({type:'danieta_widget_manager/collections/save',collection}); this.querySelector('.form-dialog').close(); this._loaded=false; await this.load();
   }
@@ -105,12 +162,16 @@ class DanietaWidgetManagerCard extends HTMLElement {
     const rows=[...this.querySelectorAll('.section-editor')];
     this._compositeSections=rows.map((row,index)=>{
       const previous=this._compositeSections[index]||this.newSection(); const mode=row.querySelector('[name=mode]').value;
-      const appearance={layout:row.querySelector('[name=layout]').value,automaticColumns:!row.querySelector('[name=columns]').value,horizontalGapDp:Number(row.querySelector('[name=gap]').value)||0,verticalGapDp:Number(row.querySelector('[name=gap]').value)||0};
-      for(const key of ['columns','cardHeightDp','iconSizeDp','textSizeSp']){const field=row.querySelector(`[name=${key}]`);if(field?.value)appearance[key]=Number(field.value)}
-      const base={id:previous.id||crypto.randomUUID(),name:row.querySelector('[name=sectionName]').value.trim()||'Sección',position:index,visible:row.querySelector('[name=visible]').checked,showTitle:row.querySelector('[name=showTitle]').checked,appearance};
-      if(mode==='reference') return {...base,collectionId:row.querySelector('[name=collectionId]').value};
+      const appearance={...previous.appearance,layout:row.querySelector('[name=layout]').value,automaticColumns:!row.querySelector('[name=columns]').value,horizontalGapDp:Number(row.querySelector('[name=gap]').value)||0,verticalGapDp:Number(row.querySelector('[name=gap]').value)||0};
+      for(const key of ['columns','cardHeightDp','iconSizeDp','textSizeSp']){const field=row.querySelector(`[name=${key}]`);if(field?.value)appearance[key]=Number(field.value);else delete appearance[key]}
+      const base={...previous,id:previous.id||crypto.randomUUID(),name:row.querySelector('[name=sectionName]').value.trim()||'Sección',position:index,visible:row.querySelector('[name=visible]').checked,showTitle:row.querySelector('[name=showTitle]').checked,appearance};
+      if(mode==='reference') {
+        delete base.rules; delete base.items;
+        return {...base,collectionId:row.querySelector('[name=collectionId]').value};
+      }
+      delete base.collectionId;
       const old=new Map((previous.items||[]).map(item=>[item.entityId,item])); const ids=row.querySelector('[name=entities]').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
-      return {...base,rules:[],items:ids.map((entityId,position)=>({entityId,position,source:'explicit',overrides:old.get(entityId)?.overrides||{}}))};
+      return {...base,rules:previous.rules||[],items:ids.map((entityId,position)=>({entityId,position,source:'explicit',overrides:old.get(entityId)?.overrides||{}}))};
     });
   }
 
@@ -128,7 +189,7 @@ class DanietaWidgetManagerCard extends HTMLElement {
 
   updateCompositePreview(){this.syncCompositeSections();const form=this.querySelector('.composite-dialog form'), preview=form.querySelector('.composite-preview');preview.style.background=form.elements.widgetBackground.value||'#19232F';preview.innerHTML=`<strong>${this.escape(form.elements.name.value||'Danieta Home')}</strong>`+this._compositeSections.filter(s=>s.visible!==false).map(s=>{const cols=s.appearance.columns||3;const source=s.collectionId?this.collections.find(c=>c.id===s.collectionId):s;const count=Math.min((source?.items||[]).length||cols,10);return `<div class="preview-section">${s.showTitle!==false?`<b>${this.escape(s.name)}</b>`:''}<div class="preview-grid" style="grid-template-columns:repeat(${s.appearance.layout==='cover-list'?1:cols},1fr)">${Array.from({length:count},(_,i)=>`<span class="preview-card">${i+1}</span>`).join('')}</div></div>`}).join('')}
 
-  async saveComposite(){const dialog=this.querySelector('.composite-dialog'),form=dialog.querySelector('form');if(!form.reportValidity())return;this.syncCompositeSections();const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,type:'composite',rules:[],items:[],appearance:{theme:'dark',widgetBackground:form.elements.widgetBackground.value,showTitle:form.elements.showTitle.checked,showConnectionIndicator:true,showRefreshButton:true,sectionGapDp:Number(form.elements.sectionGapDp.value)||0,showSectionSeparators:form.elements.showSeparators.checked},sections:this._compositeSections.map((s,i)=>({...s,position:i}))};if(form.elements.id.value){collection.id=form.elements.id.value;collection.revision=Number(form.elements.revision.value)}await this._hass.callWS({type:'danieta_widget_manager/collections/save',collection});dialog.close();this._loaded=false;await this.load()}
+  async saveComposite(){const dialog=this.querySelector('.composite-dialog'),form=dialog.querySelector('form');if(!form.reportValidity())return;this.syncCompositeSections();const collection={name:form.elements.name.value,visibility:form.elements.visibility.value,type:'composite',rules:[],items:[],appearance:{...this._editingComposite?.appearance,theme:'dark',widgetBackground:form.elements.widgetBackground.value,showTitle:form.elements.showTitle.checked,showConnectionIndicator:true,showRefreshButton:true,sectionGapDp:Number(form.elements.sectionGapDp.value)||0,showSectionSeparators:form.elements.showSeparators.checked},sections:this._compositeSections.map((s,i)=>({...s,position:i}))};if(form.elements.id.value){collection.id=form.elements.id.value;collection.revision=Number(form.elements.revision.value)}await this._hass.callWS({type:'danieta_widget_manager/collections/save',collection});dialog.close();this._loaded=false;await this.load()}
 
   openJsonEditor(collection) {
     const dialog = this.querySelector('.json-dialog');
@@ -154,7 +215,7 @@ class DanietaWidgetManagerCard extends HTMLElement {
       rules: collection.rules || [],
       items: (collection.items || []).filter(item => item.source !== 'rule'),
       appearance: collection.appearance || {},
-      sections: (collection.sections || []).map(section => ({...section,items:(section.items||[]).filter(item=>item.source!=='rule')})),
+      sections: (collection.sections || []).map(section => section.collectionId ? section : ({...section,items:(section.items||[]).filter(item=>item.source!=='rule')})),
     };
   }
 

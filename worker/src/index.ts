@@ -44,7 +44,7 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.5', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
+app.get('/health', (c) => c.json({ status: 'ok', version: '1.0.7', protocolVersion: '1.0', environment: c.env.ENVIRONMENT }));
 app.get('/api/v1/capabilities', (c) => c.json({
   apiVersion: 'v1', protocolVersion: '1.0', minimumAndroidVersion: '1.0.0', minimumIntegrationVersion: '1.0.0',
   domains: ['light','switch','button','input_button','script','scene','automation','climate','cover','fan','sensor','binary_sensor','person','device_tracker','weather'],

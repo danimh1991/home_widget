@@ -13,9 +13,10 @@ import kotlinx.serialization.json.jsonPrimitive
 enum class WidgetLayout { AUTO, COMPACT_GRID, STANDARD_GRID, DETAILED_GRID, LIST, COVER_LIST }
 enum class VisualType { AUTO, LIGHT, SWITCH, OUTLET, BUTTON, HEATING, COOLING, THERMOSTAT, AWNING, BLIND, FAN, SENSOR, TEMPERATURE, HUMIDITY, PRESENCE, WEATHER, MEDIA, GENERIC }
 enum class VisualState { ON, OFF, PROCESSING, SUCCESS, UNAVAILABLE, UNKNOWN, STALE, ERROR, ACTION }
-enum class PrimaryAction { AUTO, TOGGLE, TURN_ON, TURN_OFF, EXECUTE, OPEN, STOP, CLOSE, SET_POSITION, OPEN_DETAILS, OPEN_ADVANCED, NONE }
+enum class PrimaryAction { AUTO, TOGGLE, TURN_ON, TURN_OFF, EXECUTE, OPEN, STOP, CLOSE, SET_POSITION, WARMER, COLDER, NEXT_MODE, POWER, OPEN_DETAILS, OPEN_ADVANCED, NONE }
 
 data class WidgetAppearance(
+    val thermostat: JsonObject? = null,
     val layout: WidgetLayout = WidgetLayout.AUTO,
     val defaultVisualType: VisualType = VisualType.AUTO,
     val theme: String = "dark",
@@ -97,10 +98,12 @@ object WidgetPresentation {
     }
 
     fun appearance(remote: Map<String, JsonElement>, local: Map<String, JsonElement> = emptyMap()): WidgetAppearance {
-        val value = remote + local
+        val value = remote + if ("thermostat" in remote && "columns" !in local)
+            local - "automaticColumns" else local
         val theme = value.string("theme") ?: "dark"
         val light = theme == "light"
         return WidgetAppearance(
+            thermostat = value["thermostat"] as? JsonObject,
             layout = value.string("layout").asLayout(),
             defaultVisualType = value.string("defaultVisualType").asVisualType(),
             theme = theme,
@@ -145,13 +148,13 @@ object WidgetPresentation {
     fun columns(appearance: WidgetAppearance, widthDp: Int, itemCount: Int): Int {
         if (appearance.layout == WidgetLayout.COVER_LIST || appearance.layout == WidgetLayout.LIST) return 1
         if (!appearance.automaticColumns && appearance.columns != null) return minOf(appearance.columns, itemCount.coerceAtLeast(1))
-        val byWidth = (widthDp / when (appearance.layout) {
+        val byWidth = (widthDp / (if (appearance.thermostat != null) (appearance.minCardWidthDp + appearance.horizontalGapDp) else when (appearance.layout) {
             WidgetLayout.COMPACT_GRID -> 76
             WidgetLayout.DETAILED_GRID -> 142
             WidgetLayout.LIST, WidgetLayout.COVER_LIST -> Int.MAX_VALUE
             else -> appearance.minCardWidthDp.coerceAtLeast(56)
-        }).coerceAtLeast(1)
-        val desired = if (itemCount == 9 && widthDp >= 300) 3 else byWidth
+        })).coerceAtLeast(1)
+        val desired = if (appearance.thermostat == null && itemCount == 9 && widthDp >= 300) 3 else byWidth
         return minOf(desired, itemCount.coerceAtLeast(1), 8)
     }
 
@@ -311,7 +314,7 @@ private fun JsonObject.int(key: String) = get(key)?.jsonPrimitive?.intOrNull
 private fun JsonObject.double(key: String) = get(key)?.jsonPrimitive?.doubleOrNull
 private fun Map<String, JsonElement>.stringSet(key: String) = (get(key) as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }?.toSet().orEmpty()
 private fun Map<String, JsonElement>.color(key: String, fallback: Int): Int = string(key)?.let(::parseColor) ?: fallback
-private fun parseColor(value: String): Int? = runCatching {
+internal fun parseColor(value: String): Int? = runCatching {
     val clean = value.removePrefix("#")
     require(clean.length == 6 || clean.length == 8)
     (if (clean.length == 6) "ff$clean" else clean.takeLast(2) + clean.take(6)).toLong(16).toInt()

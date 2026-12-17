@@ -13,6 +13,7 @@ object ActionResolver {
             PrimaryAction.OPEN -> "open_cover".also { require(domain == "cover") { "Solo las cubiertas se pueden abrir" } }
             PrimaryAction.STOP -> "stop_cover".also { require(domain == "cover") { "Solo las cubiertas se pueden detener" } }
             PrimaryAction.CLOSE -> "close_cover".also { require(domain == "cover") { "Solo las cubiertas se pueden cerrar" } }
+            PrimaryAction.WARMER, PrimaryAction.COLDER, PrimaryAction.NEXT_MODE, PrimaryAction.POWER,
             PrimaryAction.NONE, PrimaryAction.SET_POSITION, PrimaryAction.OPEN_DETAILS, PrimaryAction.OPEN_ADVANCED -> throw IllegalArgumentException("La acción se abre en la aplicación")
             PrimaryAction.AUTO -> when (domain) {
             "button", "input_button" -> "press"

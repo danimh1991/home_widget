@@ -29,6 +29,11 @@ class WidgetActionReceiver : BroadcastReceiver() {
             })
             return
         }
+        if (identity.operation in setOf(PrimaryAction.WARMER, PrimaryAction.COLDER, PrimaryAction.NEXT_MODE, PrimaryAction.POWER)) {
+            val pending = goAsync()
+            ClimateQueue.enqueue((context.applicationContext as DanietaApplication).services, identity, pending::finish)
+            return
+        }
         val now = System.currentTimeMillis()
         val previous = recent.put(identity.key, now) ?: 0
         if (now - previous < 700) {

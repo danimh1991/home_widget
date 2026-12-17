@@ -39,6 +39,27 @@ const dynamicState = z.object({
   }).strict()).min(1).max(20),
 }).strict();
 
+const part = z.enum(['name','icon','ambient','target','minus','plus','state','mode','power','selector','humidity']);
+const dimension = z.number().int().min(0).max(64);
+const partStyle = z.object({
+  visible: z.boolean(), label: z.string().max(40), unit: z.string().max(12),
+  decimals: z.number().int().min(0).max(4), bold: z.boolean(),
+  align: z.enum(['start','center','end']), size: dimension.min(8),
+  color, background: color, icon, glyph: z.string().min(1).max(12),
+  widthDp: z.number().int().min(12).max(480), heightDp: dimension.min(12),
+  unavailableColor: color, activeColor: color, inactiveColor: color,
+}).partial().strict();
+export const thermostat = z.object({
+  rows: z.array(z.array(part).min(1).max(11)).min(1).max(11)
+    .refine(rows => new Set(rows.flat()).size === rows.flat().length, 'Componente repetido'),
+  styles: z.partialRecord(part, partStyle),
+  step: z.number().positive().max(100), editable: z.boolean(),
+  radiusDp: dimension, marginDp: dimension, paddingDp: dimension,
+  borderDp: dimension.max(12), borderColor: color,
+  widthDp: z.number().int().min(56).max(600),
+  rowGapDp: dimension, columnGapDp: dimension,
+}).partial().strict();
+
 export const collectionAppearance = z.object({
   layout: layout.optional(),
   defaultVisualType: visualType.optional(),
@@ -67,6 +88,7 @@ export const collectionAppearance = z.object({
   iconSizeDp: z.number().int().min(18).max(64).optional(), textSizeSp: z.number().int().min(9).max(24).optional(), valueTextSizeSp: z.number().int().min(9).max(24).optional(),
   secondaryButtonSizeDp: z.number().int().min(36).max(64).optional(), progressBarHeightDp: z.number().int().min(2).max(16).optional(),
   horizontalGapDp: z.number().int().min(0).max(24).optional(), verticalGapDp: z.number().int().min(0).max(24).optional(), itemPaddingDp: z.number().int().min(0).max(24).optional(), widgetPaddingDp: z.number().int().min(0).max(32).optional(),
+  thermostat: thermostat.optional(),
   components: z.array(component).max(15).optional(),
 }).strict();
 
@@ -78,6 +100,7 @@ export const itemOverrides = z.object({
   iconColor: color.optional(), iconBackground: color.optional(), positionEditable: z.boolean().optional(), dynamicState: dynamicState.optional(),
   showName: z.boolean().optional(), showState: z.boolean().optional(), showIcon: z.boolean().optional(),
   iconSizeDp: z.number().int().min(18).max(64).optional(), textSizeSp: z.number().int().min(9).max(24).optional(), cardHeightDp: z.number().int().min(48).max(180).optional(),
+  thermostat: thermostat.optional(),
   components: z.array(component).max(15).optional(),
   primaryAction: primaryAction.optional(),
   secondaryInformation: z.enum(['auto', 'state', 'value', 'unit', 'none']).optional(),
