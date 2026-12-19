@@ -2,10 +2,15 @@
   "name": "danieta-home-widgets",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["worker"],
+  "workspaces": [
+    "worker"
+  ],
   "scripts": {
     "check": "npm --workspace worker run check",
     "test": "npm --workspace worker test"
+  },
+  "devDependencies": {
+    "@mdi/font": "7.4.47",
+    "@mdi/svg": "7.4.47"
   }
 }
-

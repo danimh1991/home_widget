@@ -1,9 +1,9 @@
 name: Android APK
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'scripts/generate-mdi.mjs', 'package*.json', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'scripts/generate-mdi.mjs', 'package*.json', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts --workspaces=false
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: gradle}
       - uses: gradle/actions/setup-gradle@v4

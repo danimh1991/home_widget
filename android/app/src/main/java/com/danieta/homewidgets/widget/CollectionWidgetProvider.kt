@@ -97,6 +97,11 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                         val sectionViews = RemoteViews(context.packageName, R.layout.widget_section)
                         sectionViews.setTextViewText(R.id.section_title, section.name)
                         sectionViews.setViewVisibility(R.id.section_header, if (section.showTitle) View.VISIBLE else View.GONE)
+                        section.icon?.takeIf { section.showTitle && it.isNotBlank() }?.let { icon ->
+                            val pixels = (20 * context.resources.displayMetrics.density).toInt()
+                            sectionViews.setImageViewBitmap(R.id.section_icon, IconCatalog.bitmap(context, icon, pixels, sectionAppearance.primaryText))
+                            sectionViews.setViewVisibility(R.id.section_icon, View.VISIBLE)
+                        }
                         val sectionLights = section.items.filter { it.entityId.startsWith("light.") }
                         val sectionSummary = if (sectionAppearance.showSummary && sectionLights.isNotEmpty()) {
                             "${sectionLights.count { allStates[it.entityId]?.state == "on" }}/${sectionLights.size} encendidas"
@@ -188,7 +193,8 @@ class CollectionWidgetProvider : AppWidgetProvider() {
                     view.setOnClickPendingIntent(R.id.thermo_part, controlIntent(context, widgetId, collectionId, sectionId, item.entityId, state?.state, op))
                 }
             }
-            val remote = RemoteViews(context.packageName, if (cover) R.layout.widget_item_cover else R.layout.widget_item_compact_static)
+            val layout = if (cover) R.layout.widget_item_cover else R.layout.widget_item_compact_static
+            val remote = RemoteViews(context.packageName, layout)
             val density = context.resources.displayMetrics.density
             fun px(dp: Int) = (dp * density).toInt()
             remote.setViewPadding(R.id.item_card, px(appearance.horizontalGapDp / 2), px(appearance.verticalGapDp / 2), px(appearance.horizontalGapDp / 2), px(appearance.verticalGapDp / 2))
@@ -198,17 +204,11 @@ class CollectionWidgetProvider : AppWidgetProvider() {
             remote.setViewVisibility(R.id.item_state, if (model.showState || model.secondaryText != null || feedback) View.VISIBLE else View.GONE)
             remote.setTextColor(R.id.item_name, appearance.primaryText)
             remote.setTextColor(R.id.item_state, appearance.secondaryText)
-            remote.setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
-            remote.setInt(R.id.item_icon, "setColorFilter", model.iconColor)
-            remote.setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
+            remote.bindIcon(context, model, layout)
             remote.setImageViewBitmap(R.id.item_background, WidgetBackgrounds.rounded(model.backgroundColor))
             if (model.textSizeSp > 0) remote.setTextViewTextSize(R.id.item_name, TypedValue.COMPLEX_UNIT_SP, model.textSizeSp.toFloat())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (model.cardHeightDp > 0) remote.setViewLayoutHeight(R.id.item_card, model.cardHeightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                if (model.iconSizeDp > 0) {
-                    remote.setViewLayoutWidth(R.id.item_icon, model.iconSizeDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                    remote.setViewLayoutHeight(R.id.item_icon, model.iconSizeDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                }
             }
             val available = model.state !in setOf(VisualState.UNAVAILABLE, VisualState.UNKNOWN)
             if (cover) {

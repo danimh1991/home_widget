@@ -5,6 +5,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +85,15 @@ class WidgetConfigureActivity : ComponentActivity() {
                 if (document?.type == "composite") LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(document.sections.sortedBy { sectionPositions[it.id] ?: it.position }, key = { it.id }) { section ->
                         Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { Column(Modifier.padding(12.dp)) {
-                            Text(section.name)
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                section.icon?.takeIf { it.isNotBlank() }?.let { icon ->
+                                    val pixels = with(LocalDensity.current) { 20.dp.roundToPx() }
+                                    val color = MaterialTheme.colorScheme.onSurface.toArgb()
+                                    val bitmap = IconCatalog.bitmap(this@WidgetConfigureActivity, icon, pixels, color)
+                                    Image(bitmap.asImageBitmap(), null, Modifier.padding(end = 6.dp).size(20.dp))
+                                }
+                                Text(section.name)
+                            }
                             Row {
                                 OutlinedButton(onClick = {
                                     val currentColumns = sectionColumns[section.id] ?: 0

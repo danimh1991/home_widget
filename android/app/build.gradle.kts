@@ -14,7 +14,23 @@ val signingProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
+val mdiAssets = layout.buildDirectory.dir("generated/mdiAssets")
+val generateMdi by tasks.registering(Exec::class) {
+    workingDir(rootProject.projectDir.parentFile)
+    inputs.files(listOf("scripts/generate-mdi.mjs", "package.json", "package-lock.json",
+        "node_modules/@mdi/font/package.json", "node_modules/@mdi/svg/package.json",
+        "node_modules/@mdi/font/scss/_variables.scss", "node_modules/@mdi/svg/meta.json",
+        "node_modules/@mdi/font/fonts/materialdesignicons-webfont.ttf", "node_modules/@mdi/font/LICENSE").map { workingDir.resolve(it) })
+
+    outputs.dir(mdiAssets)
+    commandLine("node", "scripts/generate-mdi.mjs", mdiAssets.get().dir("mdi").asFile)
+}
+
+tasks.named("preBuild").configure { dependsOn(generateMdi) }
+
 android {
+    sourceSets["main"].assets.srcDir(mdiAssets.get().asFile)
+    testOptions.unitTests.isIncludeAndroidResources = true
     namespace = "com.danieta.homewidgets"
     compileSdk = 36
 
@@ -22,8 +38,8 @@ android {
         applicationId = "com.danieta.homewidgets"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0.13"
+        versionCode = 15
+        versionName = "1.0.14"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PROTOCOL_VERSION", "\"1.0\"")
     }
@@ -76,6 +92,7 @@ dependencies {
     implementation(libs.compose.material3)
     debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation(libs.kotlinx.coroutines.test)
 }
 

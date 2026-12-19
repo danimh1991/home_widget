@@ -14,6 +14,15 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class WidgetPresentationTest {
+    @Test fun mdiAttributePrecedesDefaultButRespectsExplicitOverrides() {
+        val attributes = buildJsonObject { put("icon", "mdi:wall-sconce-flat") }
+        fun render(overrides: JsonObject) = WidgetPresentation.item(
+            CollectionItem("light.test", 0, overrides = overrides), "Test", "on", attributes, WidgetAppearance()
+        ).icon
+        assertEquals("mdi:wall-sconce-flat", render(buildJsonObject {}))
+        assertEquals("mdi:floor-lamp", render(buildJsonObject { put("icon", "mdi:floor-lamp") }))
+    }
+
     @Test fun `legacy lighting collection no longer falls back to list`() {
         val resolved = WidgetPresentation.resolvedLayout(WidgetAppearance(), listOf(CollectionItem("switch.salon", 0)), "Iluminación")
         assertEquals(WidgetLayout.COMPACT_GRID, resolved.layout)

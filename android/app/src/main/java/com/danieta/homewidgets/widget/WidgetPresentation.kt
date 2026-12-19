@@ -261,8 +261,9 @@ object WidgetPresentation {
 
     private fun resolveIcon(o: Map<String, JsonElement>, a: JsonObject, type: VisualType, state: VisualState, domain: String): String {
         val stateKey = when (state) { VisualState.ON -> "activeIcon"; VisualState.OFF -> "inactiveIcon"; VisualState.ERROR -> "errorIcon"; else -> null }
-        return stateKey?.let(o::string) ?: o.string("icon") ?: defaultIcon(type, state)
-            ?: a.string("icon") ?: defaultDomainIcon(domain)
+        return stateKey?.let(o::string) ?: o.string("icon")?.takeIf { it.isNotBlank() }
+            ?: a.string("icon")?.takeIf { it.startsWith("mdi:", ignoreCase = true) }
+            ?: defaultIcon(type, state) ?: defaultDomainIcon(domain)
     }
 
     private fun defaultIcon(type: VisualType, state: VisualState): String? = when (type) {

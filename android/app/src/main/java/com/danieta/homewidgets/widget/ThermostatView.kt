@@ -52,7 +52,7 @@ internal fun thermostatView(
     device.rows.forEachIndexed { index, parts ->
         val row = view(R.layout.thermo_row)
         row.setViewPadding(R.id.thermo_row, 0, if (index == 0) 0 else px(config.number("rowGapDp", 0)), 0, 0)
-        parts.forEachIndexed { i, part ->
+        parts.filterNot { it == "icon" && !model.showIcon }.forEachIndexed { i, part ->
             val style = device.style(part)
             val op = actions[part]
             val enabled = op != null && device.command(op) != null
@@ -103,12 +103,11 @@ internal fun thermostatView(
                 val x = image.width / 2f
                 val y = image.height / 2f
                 if (icon != null) {
-                    val half = minOf(px(size), image.width, image.height) / 2
-                    context.getDrawable(IconCatalog.resource(icon))?.mutate()?.apply {
-                        setTint(color)
-                        setBounds(x.toInt()-half, y.toInt()-half, x.toInt()+half, y.toInt()+half)
-                        draw(c)
-                    }
+                    val side = minOf(px(size), image.width, image.height)
+                    val bitmap = IconCatalog.bitmap(context, icon, side, color)
+                    val left = (image.width - side) / 2
+                    val top = (image.height - side) / 2
+                    c.drawBitmap(bitmap, null, Rect(left, top, left + side, top + side), null)
                 } else {
                     val font = Paint(Paint.ANTI_ALIAS_FLAG)
                     font.color = color

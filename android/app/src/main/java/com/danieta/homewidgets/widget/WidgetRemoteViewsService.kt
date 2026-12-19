@@ -90,19 +90,11 @@ class WidgetRemoteViewsService : RemoteViewsService() {
                 setViewVisibility(R.id.item_state, if (model.showState || model.secondaryText != null || feedbackState) View.VISIBLE else View.GONE)
                 setTextColor(R.id.item_name, appearance.primaryText)
                 setTextColor(R.id.item_state, appearance.secondaryText)
-                setImageViewResource(R.id.item_icon, IconCatalog.resource(model.icon))
-                setInt(R.id.item_icon, "setColorFilter", model.iconColor)
-                setInt(R.id.item_icon, "setBackgroundColor", model.iconBackgroundColor)
+                bindIcon(this@WidgetRemoteViewsService, model, layout)
                 setImageViewBitmap(R.id.item_background, WidgetBackgrounds.rounded(model.backgroundColor))
-                setInt(R.id.item_icon, "setAlpha", if (model.state == VisualState.STALE) 160 else 255)
-                setViewVisibility(R.id.item_icon, if (model.showIcon && (model.components.isEmpty() || "icon" in model.components)) View.VISIBLE else View.GONE)
                 if (model.textSizeSp > 0) setTextViewTextSize(R.id.item_name, TypedValue.COMPLEX_UNIT_SP, model.textSizeSp.toFloat())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     if (model.cardHeightDp > 0) setViewLayoutHeight(R.id.item_card, model.cardHeightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                    if (model.iconSizeDp > 0) {
-                        setViewLayoutWidth(R.id.item_icon, model.iconSizeDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                        setViewLayoutHeight(R.id.item_icon, model.iconSizeDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                    }
                 }
                 fun fill(action: PrimaryAction) = Intent().apply {
                     if (item.entityId.startsWith("button.danieta_fav_")) putExtra("favorite_name", model.name)

@@ -20,6 +20,7 @@ data class ResolvedWidgetSection(
     val appearance: Map<String, JsonElement>,
     val entityGroups: Map<String, List<String>>,
     val missingReference: String? = null,
+    val icon: String? = null,
 )
 
 object CompositeCollectionResolver {
@@ -48,7 +49,7 @@ object CompositeCollectionResolver {
         val referenceId = section.collectionId
         if (referenceId == null) return listOf(ResolvedWidgetSection(
             section.id, title, position, visible, showTitle, section.items,
-            section.appearance + localAppearance, section.entityGroups,
+            section.appearance + localAppearance, section.entityGroups, icon = section.icon,
         ))
         if (referenceId in path) return listOf(ResolvedWidgetSection(
             section.id, title, position, visible, showTitle, emptyList(), section.appearance + localAppearance, section.entityGroups,
@@ -63,6 +64,7 @@ object CompositeCollectionResolver {
                 val inherited = nested.copy(
                     id = "${section.id}:${nested.id}",
                     name = if (referenced.sections.size == 1) title else nested.name,
+                    icon = section.icon?.takeIf { referenced.sections.size == 1 } ?: nested.icon,
                     position = position * 100 + index,
                     appearance = referenced.appearance + nested.appearance + section.appearance + localAppearance,
                     entityGroups = referenced.entityGroups + nested.entityGroups + section.entityGroups,
@@ -73,7 +75,7 @@ object CompositeCollectionResolver {
         return listOf(ResolvedWidgetSection(
             section.id, title.ifBlank { referenced.name }, position, visible, showTitle,
             referenced.items, referenced.appearance + section.appearance + localAppearance,
-            referenced.entityGroups + section.entityGroups,
+            referenced.entityGroups + section.entityGroups, icon = section.icon,
         ))
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14
+
+- Android (versionCode 15) incorpora los 7.447 iconos de MDI 7.4.47 y 6.212 alias adicionales. Los widgets y la configuración de secciones usan el mismo catálogo local. No hace falta importar de nuevo las colecciones.
+- Los nombres desconocidos muestran un signo de interrogación. Se mantienen los colores, fondos, tamaños y estados configurados.
+
 ## 1.0.13
 
 - Android (versionCode 14) añade tarjetas configurables para climate, controles de consigna agrupados por entidad, modo y encendido opcionales. Se conserva el paquete estable.
